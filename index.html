@@ -162,6 +162,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .tool:disabled{opacity:.4;cursor:not-allowed}
 .tool.danger{color:var(--danger)}
 .note{font-size:13px;color:var(--muted);min-height:1.4em}
+#outSec .note:empty{display:none}
 .hint{font-size:13px;color:var(--muted)}
 .two{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .two .btn{padding:0 8px;font-size:14px;text-align:center}
@@ -390,6 +391,26 @@ body.camopen{overflow:hidden}
     </section>
 
     <section class="panel" aria-label="Chỉnh sửa và xuất file">
+      <div class="sec exp" id="outSec">
+        <div class="lbl">Bố cục tờ A4</div>
+        <div class="seg c4" id="layouts" role="group" aria-label="Số ảnh mỗi tờ">
+          <button data-l="auto" aria-pressed="true">Tự động</button>
+          <button data-l="1" aria-pressed="false">1 ảnh</button>
+          <button data-l="2" aria-pressed="false">2 ảnh</button>
+          <button data-l="4" aria-pressed="false">4 ảnh</button>
+        </div>
+        <div class="sheets" id="sheets" aria-label="Xem trước các tờ"></div>
+        <div class="hint">Bấm vào một tờ để tự kéo ảnh, phóng to thu nhỏ hoặc cắt bớt từng ảnh.</div>
+        <button class="btn primary" id="pdfBtn" data-p><span style="display:inline-flex;align-items:center;gap:8px"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Xuất PDF</span><span class="mono" id="pdfInfo" style="font-weight:500;font-size:13px"></span></button>
+        <div class="two">
+          <button class="btn" id="imgBtn" data-p>Lưu ảnh vào máy</button>
+          <button class="btn" id="printBtn" data-p>In</button>
+        </div>
+        <button class="btn" id="toCif" data-p>Tạo CIF khách hàng từ ảnh này</button>
+        <div class="note" id="note" aria-live="polite"></div>
+        <button class="btn danger" id="resetAll" data-p>Reset: xóa hết ảnh để quét bộ mới</button>
+      </div>
+
       <div class="sec">
         <div class="lbl">Bộ lọc</div>
         <div class="seg c5" id="filters">
@@ -451,27 +472,11 @@ body.camopen{overflow:hidden}
           <button data-q="high" aria-pressed="false">Cao</button>
         </div>
         <div class="hint" id="qHint"></div>
-        <div class="lbl">Bố cục tờ A4</div>
-        <div class="seg c4" id="layouts" role="group" aria-label="Số ảnh mỗi tờ">
-          <button data-l="auto" aria-pressed="true">Tự động</button>
-          <button data-l="1" aria-pressed="false">1 ảnh</button>
-          <button data-l="2" aria-pressed="false">2 ảnh</button>
-          <button data-l="4" aria-pressed="false">4 ảnh</button>
-        </div>
-        <div class="sheets" id="sheets" aria-label="Xem trước các tờ"></div>
-        <div class="hint">Bấm vào một tờ để tự kéo ảnh, phóng to thu nhỏ hoặc cắt bớt từng ảnh.</div>
         <div class="seg c2" id="sizes" role="group" aria-label="Khổ giấy PDF">
           <button data-s="a4" aria-pressed="true">Khổ A4</button>
           <button data-s="fit" aria-pressed="false">Theo ảnh</button>
         </div>
         <div class="hint">Mọi trang trong danh sách được gộp thành một file PDF, theo thứ tự ảnh thu nhỏ.</div>
-        <button class="btn primary" id="pdfBtn" data-p><span style="display:inline-flex;align-items:center;gap:8px"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Xuất PDF</span><span class="mono" id="pdfInfo" style="font-weight:500;font-size:13px"></span></button>
-        <div class="two">
-          <button class="btn" id="imgBtn" data-p>Lưu ảnh vào máy</button>
-          <button class="btn" id="printBtn" data-p>In</button>
-        </div>
-        <button class="btn" id="toCif" data-p>Tạo CIF khách hàng từ ảnh này</button>
-        <div class="note" id="note" aria-live="polite"></div>
       </div>
     </section>
   </main>
@@ -595,7 +600,7 @@ body.camopen{overflow:hidden}
           <p id="resetMsg"></p>
           <div class="btnrow"><button class="btn danger" id="resetYes">Xóa hết</button><button class="btn" id="resetNo">Thôi</button></div>
         </div>
-        <p class="hint">Dữ liệu khách hàng chỉ nằm trên máy này, được mã hóa bằng mã PIN và không gửi đi đâu. Ứng dụng tự khóa sau 15 phút không dùng. Nên mở ứng dụng từ biểu tượng ngoài màn hình chính và xuất Excel thường xuyên: Safari có thể xóa dữ liệu của trang web không mở trong nhiều ngày.</p>
+        <p class="hint">Dữ liệu khách hàng chỉ nằm trên máy này, được mã hóa bằng mã PIN và không gửi đi đâu. Mã PIN chỉ hỏi khi mở ứng dụng; bấm "Khóa / đổi người dùng" trước khi đưa máy cho người khác. Nên mở ứng dụng từ biểu tượng ngoài màn hình chính và xuất Excel thường xuyên: Safari có thể xóa dữ liệu của trang web không mở trong nhiều ngày.</p>
       </div>
     </div>
   </section>
@@ -841,6 +846,16 @@ function removeCur() {
   state.cur = Math.min(i, pages.length - 1);
   syncAll();
   toast('Đã xóa trang ' + (i + 1), { label: 'Hoàn tác', fn: () => { pages.splice(i, 0, p); state.cur = i; syncAll(); } });
+}
+/* Reset: xóa hết các trang để quét bộ mới (có Hoàn tác trong vài giây). */
+function resetAll() {
+  if (!pages.length || busy) return;
+  const old = pages.splice(0), c0 = state.cur;
+  if (cropMode) { cropMode = false; draft = null; }
+  state.cur = -1;
+  syncAll();
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  toast('Đã xóa hết ' + old.length + ' trang, sẵn sàng quét bộ mới.', { label: 'Hoàn tác', fn: () => { pages.push(...old); state.cur = clamp(c0, 0, pages.length - 1); syncAll(); } }, 8000);
 }
 function move(d) {
   const i = state.cur, j = i + d;
@@ -1965,6 +1980,7 @@ $('cropBtn').onclick = startCrop;
 $('mvL').onclick = () => move(-1);
 $('mvR').onclick = () => move(1);
 $('delBtn').onclick = removeCur;
+$('resetAll').onclick = resetAll;
 $('fixBtn').onclick = fixCurrent;
 $('fixAllBtn').onclick = fixAll;
 $('restoreBtn').onclick = restoreCur;
@@ -12969,12 +12985,25 @@ async function pinGo() {
       const st = await Vault.getJSON('state') || {};
       Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
     }
+    await shareTemplate();
     await DB.set('lastUser', Vault.pid);
     S.who = (LOCK.users.find(u => u.id === Vault.pid) || (await Users.list()).find(u => u.id === Vault.pid) || {}).name || '';
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     $('pinErr').textContent = ''; showMain();
   } catch (e) { $('pinErr').textContent = 'Không mở được dữ liệu: ' + (e && e.message || e); }
   finally { unlocking = false; }
+}
+/* File mẫu có sẵn chỉ cần mã chi nhánh một lần trên mỗi máy: bản đã mở khóa được giữ chung cho mọi người dùng trên máy này. */
+async function shareTemplate() {
+  try {
+    const dev = await DB.get('tplDevice');
+    if (!S.tpl && dev && dev.bytes) {
+      await Vault.put('tpl', dev.bytes); tplBytes = dev.bytes;
+      S.tpl = { name: dev.name, at: Date.now(), size: dev.bytes.length, builtin: true }; await persist();
+    } else if (S.tpl && S.tpl.builtin && !dev) {
+      const b = await getTemplate(); if (b) await DB.set('tplDevice', { name: S.tpl.name, bytes: b });
+    }
+  } catch (e) { console.warn(e); }
 }
 function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
 function lockNow(msg) {
@@ -12983,7 +13012,7 @@ function lockNow(msg) {
   if (!$('cifView').hidden) openCif();
   if (msg) toast(msg);
 }
-function poke() { clearTimeout(idleT); if (Vault.key) idleT = setTimeout(() => lockNow('Đã tự khóa danh sách khách hàng sau 15 phút không dùng.'), 15 * 60 * 1000); }
+function poke() { clearTimeout(idleT); }   // không tự khóa khi ứng dụng đang mở: chỉ hỏi mã PIN lúc mở ứng dụng hoặc sau khi bấm Khóa
 /* Nạp sẵn bộ đọc chữ khi mở danh sách, để lúc đưa ảnh vào là đọc được ngay. */
 function showMain() {
   $('cifLock').hidden = true; $('cifMain').hidden = false; $('whoName').textContent = S.who || ''; renderTpl(); renderList(); updateScanBtn(); poke();
@@ -12994,7 +13023,7 @@ function updateScanBtn() { const n = SB().count ? SB().count() : 0; $('fromScan'
 function renderTpl() {
   const has = !!S.tpl;
   $('tplInfo').textContent = has ? (S.tpl.builtin ? `Đang dùng file mẫu có sẵn: ${S.tpl.name}.` : `Đang dùng file mẫu bạn chọn: ${S.tpl.name} (ngày ${new Date(S.tpl.at).toLocaleDateString('vi-VN')}).`)
-    : 'File mẫu "Mẫu mở CIF – Khách hàng mới V8" có sẵn trong ứng dụng nhưng được khóa. Nhập mã chi nhánh một lần để dùng.';
+    : 'File mẫu "Mẫu mở CIF – Khách hàng mới V8" có sẵn trong ứng dụng nhưng được khóa. Nhập mã chi nhánh một lần trên máy này để dùng.';
   $('codeRow').hidden = has; $('codeErr').textContent = '';
   $('tplBtn').textContent = has ? 'Dùng file mẫu khác' : 'Hoặc chọn file mẫu từ máy';
 }
@@ -13012,8 +13041,9 @@ async function unlockTemplate() {
     catch (e) { $('codeErr').textContent = 'Mã chi nhánh không đúng.'; return; }
     await openTemplate(bytes.slice(0));
     await Vault.put('tpl', bytes); tplBytes = bytes;
+    try { await DB.set('tplDevice', { name: P.name, bytes }); } catch (e) {}
     S.tpl = { name: P.name, at: Date.now(), size: bytes.length, builtin: true }; await persist(); renderTpl(); $('tplCode').value = '';
-    toast('Đã mở khóa file mẫu. Từ nay không cần nhập lại.');
+    toast('Đã mở khóa file mẫu. Mọi người dùng trên máy này không cần nhập mã nữa.');
     if (S.exportAfterCode) { S.exportAfterCode = false; exportXlsx(); }
   } catch (e) { $('codeErr').textContent = 'Không mở được file mẫu: ' + (e && e.message || e); }
   finally { $('codeGo').disabled = false; }
