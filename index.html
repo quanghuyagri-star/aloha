@@ -157,9 +157,17 @@ button{font:inherit;color:inherit}
 .sl .row output{font-family:var(--mono);color:var(--muted);font-size:13px}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;text-transform:none;letter-spacing:0}
-.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.stagebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stagebar .btn{width:100%}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stagetop{display:flex;flex-direction:column;gap:8px}
+.stagebar{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px}
+.stagebar .btn{width:100%;padding:0 6px}
+.stagebar .del{color:var(--danger)}
+.kindrow{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.kindrow .kl{font-size:13px;font-weight:600;color:var(--muted)}
+.kindrow .seg button{min-height:40px}
+.kindsub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
+.kindsub .chk{min-height:32px}
+.kindsub .hint{font-size:12.5px}
 .tool{min-height:58px;border-radius:9px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;cursor:pointer;padding:4px 0;touch-action:manipulation}
 .tool:disabled{opacity:.4;cursor:not-allowed}
 .tool.danger{color:var(--danger)}
@@ -356,9 +364,19 @@ body.camopen{overflow:hidden}
 
   <main class="grid" id="scanView">
     <section class="stagecol" aria-label="Xem trước">
-      <div class="stagebar" role="group" aria-label="Xoay trang">
+      <div class="stagetop">
+      <div class="stagebar" role="group" aria-label="Xoay, xóa trang">
         <button class="btn sm" id="rotL" data-p><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Xoay trái</button>
         <button class="btn sm" id="rotR" data-p>Xoay phải<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button class="btn sm del" id="delBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Xóa</button>
+      </div>
+      <div class="kindrow"><span class="kl">Loại trang</span>
+        <div class="seg c2" id="kinds" role="group" aria-label="Loại trang">
+          <button data-k="doc">Tài liệu</button>
+          <button data-k="card">Thẻ, CCCD</button>
+        </div>
+      </div>
+      <div class="kindsub"><label class="chk small"><input type="checkbox" id="autoAdd" checked>Tự chỉnh khi thêm ảnh</label><span class="hint" id="kindHint"></span></div>
       </div>
       <div class="stage" id="stage">
         <div class="frame" id="frame" hidden>
@@ -405,8 +423,9 @@ body.camopen{overflow:hidden}
           <button data-l="2" aria-pressed="false">2 ảnh</button>
           <button data-l="4" aria-pressed="false">4 ảnh</button>
         </div>
+        <label class="chk" id="joinRow"><input type="checkbox" id="joinPrev" data-p>Ghép chung tờ A4 với trang trước</label>
         <div class="sheets" id="sheets" aria-label="Xem trước các tờ"></div>
-        <div class="hint">Bấm vào một tờ để tự kéo ảnh, phóng to thu nhỏ hoặc cắt bớt từng ảnh.</div>
+        <div class="hint">Bấm vào một tờ để tự kéo ảnh, phóng to thu nhỏ hoặc cắt bớt từng ảnh. Thẻ, CCCD được in đúng kích thước thật 85,6 × 54 mm; hai mặt thẻ chụp liền nhau tự ghép vào một tờ.</div>
         <button class="btn primary" id="pdfBtn" data-p><span style="display:inline-flex;align-items:center;gap:8px"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Xuất PDF</span><span class="mono" id="pdfInfo" style="font-weight:500;font-size:13px"></span></button>
         <div class="two">
           <button class="btn" id="imgBtn" data-p>Lưu ảnh vào máy</button>
@@ -444,18 +463,7 @@ body.camopen{overflow:hidden}
           <button class="btn primary" id="fixBtn" data-p>Trang này</button>
           <button class="btn" id="fixAllBtn" data-p>Tất cả trang</button>
         </div>
-        <label class="chk"><input type="checkbox" id="autoAdd" checked>Tự chỉnh khi thêm ảnh</label>
         <div class="hint">Tìm cạnh giấy, nắn phẳng phối cảnh và xoay cho chữ nằm ngang.</div>
-      </div>
-
-      <div class="sec">
-        <div class="lbl">Loại trang</div>
-        <div class="seg c2" id="kinds" role="group" aria-label="Loại trang">
-          <button data-k="doc" data-p>Tài liệu</button>
-          <button data-k="card" data-p>Thẻ, CCCD</button>
-        </div>
-        <label class="chk" id="joinRow"><input type="checkbox" id="joinPrev" data-p>Ghép chung tờ A4 với trang trước</label>
-        <div class="hint">Thẻ, CCCD được in đúng kích thước thật 85,6 × 54 mm. Hai mặt thẻ chụp liền nhau tự ghép vào một tờ.</div>
       </div>
 
       <div class="sec">
@@ -464,7 +472,6 @@ body.camopen{overflow:hidden}
           <button class="tool" id="cropBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>Cắt</button>
           <button class="tool" id="mvL" data-p><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Dời trái</button>
           <button class="tool" id="mvR" data-p><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Dời phải</button>
-          <button class="tool danger" id="delBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Xóa</button>
         </div>
       </div>
 
@@ -641,7 +648,7 @@ const QUAL = { low: { side: 1600, q: 0.78 }, std: { side: 2400, q: 0.88 }, high:
 const QHINT = { low: 'Nhẹ: cạnh dài khoảng 1600 px, file nhỏ, hợp gửi tin nhắn.', std: 'Chuẩn: cạnh dài khoảng 2400 px, đọc rõ khi in A4.', high: 'Cao: cạnh dài khoảng 3200 px, nét nhất, file lớn hơn. Ảnh gốc nhỏ hơn thì giữ nguyên, không phóng to.' };
 const stage = $('stage'), frame = $('frame'), cv = $('cv'), box = $('box'), cropEl = $('crop');
 const pages = [];
-const state = { cur: -1, size: 'a4', q: 'std', layout: 'auto' };
+const state = { cur: -1, size: 'a4', q: 'std', layout: 'auto', addKind: null };   // addKind: loại cho ảnh thêm vào (null: tự nhận)
 const A4W = 595.28, A4H = 841.89, CARD_W = 85.6 * 72 / 25.4, CARD_H = 53.98 * 72 / 25.4;
 let cropMode = false, draft = null, showOrig = false, busy = false, dlOk = null, dl = null;
 let view = null, uid = 0, rtoken = 0, raf = 0, thumbTimer = 0, toastTimer = 0;
@@ -825,12 +832,19 @@ async function addFiles(files) {
   if (!added.length) return;
   const auto = $('autoAdd').checked;
   let fixed = 0;
+  const want = state.addKind;
   if (auto) {
     for (let i = 0; i < added.length; i++) {
       setBusy('Đang chỉnh thẳng ảnh ' + (i + 1) + '/' + added.length); await tick();
-      try { if (await straighten(added[i])) fixed++; } catch (e) {}
+      try { if (await straighten(added[i], want)) fixed++; } catch (e) {}
     }
     setBusy(null);
+  }
+  /* đã chọn loại trước khi thêm: ảnh không tìm thấy cạnh thẻ nhưng đã đúng khổ thẻ thì vẫn là thẻ */
+  if (want) for (const p of added) {
+    const ar = Math.max(p.w, p.h) / Math.min(p.w, p.h);
+    if (want === 'card' && p.kind !== 'card' && (!auto || (ar > 1.45 && ar < 1.78))) { p.kind = 'card'; if (p.filter === 'doc' || p.filter === 'bw') p.filter = 'color'; drawThumb(p, rotated(await decode(p.blob), p.rot)); }
+    if (want === 'doc' && p.kind !== 'doc') p.kind = 'doc';
   }
   for (let i = pages.length - 1; i >= 0; i--) if (pages[i].sample) pages.splice(i, 1);
   const first = pages.length;
@@ -838,7 +852,8 @@ async function addFiles(files) {
   state.cur = first;
   syncAll();
   const cards = added.filter(p => p.kind === 'card').length;
-  if (auto && cards) toast('Đã nhận ra ' + cards + ' thẻ. Hai mặt thẻ liền nhau được ghép vào một tờ A4.');
+  if (auto && want === 'card' && cards < added.length) toast('Đã cắt theo thẻ ' + cards + '/' + added.length + ' ảnh. Ảnh còn lại chưa thấy cạnh thẻ: bấm Cắt rồi kéo khung, hoặc chọn Tài liệu.');
+  else if (auto && cards) toast('Đã nhận ra ' + cards + ' thẻ. Hai mặt thẻ liền nhau được ghép vào một tờ A4.');
   else if (auto) toast(fixed === added.length ? 'Đã chỉnh thẳng ' + fixed + ' ảnh.'
     : fixed ? 'Đã chỉnh thẳng ' + fixed + '/' + added.length + ' ảnh. Ảnh còn lại giữ nguyên.'
     : 'Không nhận ra cạnh giấy. Ảnh được giữ nguyên, bạn có thể cắt bằng tay.');
@@ -1330,29 +1345,55 @@ function autoFix(rc) {
   }
   return kind ? { canvas: work, crop, kind, angle, card, turned } : null;
 }
-async function straighten(p) {
+/* want: 'doc' (không cắt theo thẻ), 'card' (chỉ nhận khi thấy thẻ), null (tự nhận như trước) */
+async function straighten(p, want) {
   const rc = rotated(await decode(p.blob), p.rot), res = autoFix(rc);
-  if (!res) {
-    /* A phone screenshot (tall, nothing to straighten): keep it as it is rather than whitening it. */
-    if (!p.prev && p.filter === 'doc' && Math.max(rc.width, rc.height) / Math.min(rc.width, rc.height) > 1.9) p.filter = 'orig';
-    return false;
-  }
+  /* A phone screenshot (tall, nothing to straighten): keep it as it is rather than whitening it. */
+  if (!res && !p.prev && p.filter === 'doc' && Math.max(rc.width, rc.height) / Math.min(rc.width, rc.height) > 1.9) p.filter = 'orig';
+  if (!res || (want === 'doc' && res.card) || (want === 'card' && !res.card)) return false;
   const blob = await toBlob(res.canvas, 'image/jpeg', 0.95);
   if (!p.prev) p.prev = { blob: p.blob, w: p.w, h: p.h, rot: p.rot, crop: p.crop, kind: p.kind, filter: p.filter };
   p.blob = blob; p.w = res.canvas.width; p.h = res.canvas.height; p.rot = 0; p.crop = res.crop;
+  p.cardCut = !!res.card;
   if (res.card && p.kind !== 'card') { p.kind = 'card'; if (p.filter === 'doc' || p.filter === 'bw') p.filter = 'color'; }
   drawThumb(p, res.canvas); view = null;
   return true;
 }
+/* Đổi loại trang qua lại. Sang Thẻ: cắt theo cạnh thẻ (từ ảnh gốc). Sang Tài liệu: trả lại ảnh gốc, bỏ phần cắt theo thẻ. */
+async function setKind(p, k) {
+  const back = async () => { if (!p.prev) return; const pv = p.prev; p.prev = null; Object.assign(p, pv); p.cardCut = false; view = null; };
+  setBusy(k === 'card' ? 'Đang tìm cạnh thẻ…' : 'Đang trả lại ảnh gốc…'); await tick();
+  let msg = '';
+  try {
+    if (k === 'card') {
+      await back();
+      let ok = false; try { ok = await straighten(p, 'card'); } catch (e) {}
+      p.kind = 'card'; p.join = null; if (p.filter === 'doc' || p.filter === 'bw') p.filter = 'color';
+      if (!ok) drawThumb(p, rotated(await decode(p.blob), p.rot));
+      msg = ok ? 'Trang ' + (state.cur + 1) + ': đã cắt theo cạnh thẻ.' : 'Không tìm thấy cạnh thẻ: bấm Cắt rồi kéo khung cho vừa thẻ.';
+    } else {
+      const wasCut = p.cardCut; if (wasCut) await back();
+      p.kind = 'doc'; p.join = null; if (p.filter === 'color') p.filter = 'doc';
+      if (wasCut && $('autoAdd').checked) { try { await straighten(p, 'doc'); } catch (e) {} }
+      drawThumb(p, rotated(await decode(p.blob), p.rot));
+      msg = 'Trang ' + (state.cur + 1) + ': chuyển sang Tài liệu' + (wasCut ? ', đã trả lại ảnh gốc.' : '.');
+    }
+  } finally { setBusy(null); }
+  syncAll(); toast(msg);
+}
+function kindHint() {
+  const auto = $('autoAdd').checked, k = state.addKind;
+  $('kindHint').textContent = !auto ? 'Ảnh thêm vào giữ nguyên.' : k === 'card' ? 'Ảnh thêm vào: tự cắt theo thẻ.' : k === 'doc' ? 'Ảnh thêm vào: xử lý như tài liệu.' : 'Ảnh thêm vào: tự nhận tài liệu hay thẻ.';
+}
 async function restoreCur() {
   const p = cur(); if (!p || !p.prev) return;
-  const pv = p.prev; p.prev = null; Object.assign(p, pv); view = null;
+  const pv = p.prev; p.prev = null; Object.assign(p, pv); p.cardCut = false; view = null;
   drawThumb(p, rotated(await decode(p.blob), p.rot)); syncAll();
 }
 async function fixCurrent() {
   const p = cur(); if (!p || busy) return;
   setBusy('Đang chỉnh thẳng…'); await tick();
-  let ok = false; try { ok = await straighten(p); } catch (e) { ok = false; }
+  let ok = false; try { ok = await straighten(p, p.kind === 'card' ? 'card' : 'doc'); } catch (e) { ok = false; }
   setBusy(null); syncAll();
   toast(ok ? 'Đã chỉnh thẳng trang ' + (state.cur + 1) + '.' : 'Không tìm thấy cạnh giấy hay độ nghiêng. Thử kéo khung cắt bằng tay.',
     ok ? { label: 'Khôi phục', fn: restoreCur } : null);
@@ -1362,7 +1403,7 @@ async function fixAll() {
   let n = 0;
   for (let i = 0; i < pages.length; i++) {
     setBusy('Đang chỉnh thẳng trang ' + (i + 1) + '/' + pages.length); await tick();
-    try { if (await straighten(pages[i])) n++; } catch (e) {}
+    try { if (await straighten(pages[i], pages[i].kind === 'card' ? 'card' : 'doc')) n++; } catch (e) {}
   }
   setBusy(null); syncAll();
   toast('Đã chỉnh thẳng ' + n + '/' + pages.length + ' trang.');
@@ -1434,7 +1475,9 @@ function renderStrip() {
 }
 function syncControls() {
   const p = cur();
-  document.querySelectorAll('#kinds [data-k]').forEach(b => b.setAttribute('aria-pressed', String(!!p && p.kind === b.dataset.k)));
+  const kNow = p && !p.sample ? p.kind : state.addKind;
+  document.querySelectorAll('#kinds [data-k]').forEach(b => b.setAttribute('aria-pressed', String(kNow === b.dataset.k)));
+  kindHint();
   document.querySelectorAll('#layouts [data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === state.layout)));
   $('joinRow').hidden = !(p && state.layout === 'auto' && state.cur > 0);
   if (p) $('joinPrev').checked = joinedEff(state.cur);
@@ -1458,6 +1501,8 @@ function setControls() {
   if (!cropMode && has && !busy) {
     $('mvL').disabled = state.cur <= 0; $('mvR').disabled = state.cur >= pages.length - 1;
   }
+  document.querySelectorAll('#kinds [data-k]').forEach(b => { b.disabled = busy || cropMode; });
+  kindHint();
   const rb = $('restoreBtn'), pc = cur();
   rb.disabled = rb.disabled || !(pc && pc.prev);
   const exportBlocked = dlOk === false;
@@ -2008,13 +2053,14 @@ if (IS_IOS && !canShareFiles([new File(['x'], 'x.jpg', { type: 'image/jpeg' })])
 $('printBtn').onclick = printSheets;
 if (typeof window.print !== 'function') $('printBtn').hidden = true;
 $('layouts').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; state.layout = b.dataset.l; syncControls(); });
-$('kinds').addEventListener('click', e => {
-  const b = e.target.closest('[data-k]'), p = cur(); if (!b || !p || p.kind === b.dataset.k) return;
-  p.kind = b.dataset.k; p.join = null;
-  if (p.kind === 'card' && (p.filter === 'doc' || p.filter === 'bw')) p.filter = 'color';
-  if (p.kind === 'doc' && p.filter === 'color') p.filter = 'doc';
-  syncControls(); renderStrip(); setControls(); refresh();
+$('kinds').addEventListener('click', async e => {
+  const b = e.target.closest('[data-k]'); if (!b || busy || cropMode) return;
+  const k = b.dataset.k, p = cur();
+  state.addKind = k;   // ảnh thêm sau cũng theo loại này
+  if (p && !p.sample && p.kind !== k) await setKind(p, k);
+  else { syncControls(); setControls(); toast(k === 'card' ? 'Ảnh thêm vào sẽ tự cắt theo thẻ, CCCD.' : 'Ảnh thêm vào sẽ xử lý như tài liệu.'); }
 });
+$('autoAdd').addEventListener('change', kindHint);
 $('joinPrev').addEventListener('change', e => { const p = cur(); if (!p) return; p.join = e.target.checked; syncControls(); });
 $('imgBtn').onclick = saveImages;
 
