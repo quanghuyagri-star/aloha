@@ -57,11 +57,11 @@ h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em;text-wrap:balan
 .grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:860px){
   .grid{grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);align-items:start}
-  .stage{height:min(74vh,760px)!important}
+  .stage{height:min(62vh,660px)!important}
 }
 .stagecol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .stage{
-  position:relative;height:min(60vh,540px);background:var(--stage);border-radius:12px;
+  position:relative;height:min(52vh,480px);background:var(--stage);border-radius:12px;
   display:grid;place-items:center;overflow:hidden;
 }
 .frame{position:relative;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);background:#fff;-webkit-user-select:none;user-select:none}
@@ -158,6 +158,16 @@ button{font:inherit;color:inherit}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;text-transform:none;letter-spacing:0}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.edbox{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px 6px}
+.edbox .seg{margin-bottom:4px}
+.edbox .seg button{min-height:38px;font-size:13.5px}
+.slrow{display:grid;grid-template-columns:86px minmax(0,1fr) 30px;align-items:center;gap:8px;font-size:14px}
+.slrow label{white-space:nowrap}
+.slrow input[type=range]{height:32px}
+.slrow output{text-align:right;color:var(--muted);font-size:13px}
+.edfoot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.edfoot .hint{font-size:12.5px}
+.sublbl{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px}
 .stagetop{display:flex;flex-direction:column;gap:8px}
 .stagebar{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px}
 .stagebar .btn{width:100%;padding:0 6px}
@@ -411,6 +421,20 @@ body.camopen{overflow:hidden}
         </div>
       </div>
 
+      <div class="edbox" id="edBox" role="group" aria-label="Chỉnh ảnh">
+        <div class="seg c5" id="filters">
+          <button data-f="orig" data-p>Gốc</button>
+          <button data-f="color" data-p>Màu</button>
+          <button data-f="doc" data-p>Tài liệu</button>
+          <button data-f="bw" data-p>Trắng đen</button>
+          <button data-f="gray" data-p>Xám</button>
+        </div>
+        <div class="slrow"><label for="bright">Độ sáng</label><input type="range" id="bright" min="-50" max="50" step="1" value="0" data-p><output id="vBright" class="mono">0</output></div>
+        <div class="slrow"><label for="contrast">Tương phản</label><input type="range" id="contrast" min="-40" max="80" step="1" value="0" data-p><output id="vContrast" class="mono">0</output></div>
+        <div class="slrow"><label for="sharp">Nét chữ</label><input type="range" id="sharp" min="0" max="100" step="5" value="30" data-p><output id="vSharp" class="mono">30</output></div>
+        <div class="edfoot"><span class="hint">Kéo thanh trượt, ảnh ở trên đổi ngay.</span><button class="linkbtn" id="resetAdj" data-p>Đặt lại</button></div>
+      </div>
+
       <div class="strip" id="strip" aria-label="Các trang"></div>
     </section>
 
@@ -437,42 +461,18 @@ body.camopen{overflow:hidden}
       </div>
 
       <div class="sec">
-        <div class="lbl">Bộ lọc</div>
-        <div class="seg c5" id="filters">
-          <button data-f="orig" data-p>Gốc</button>
-          <button data-f="color" data-p>Màu</button>
-          <button data-f="doc" data-p>Tài liệu</button>
-          <button data-f="bw" data-p>Trắng đen</button>
-          <button data-f="gray" data-p>Xám</button>
-        </div>
-      </div>
-
-      <div class="sec">
-        <div class="lbl"><span>Điều chỉnh</span><button class="linkbtn" id="resetAdj" data-p>Đặt lại</button></div>
-        <div class="sl"><div class="row"><label for="bright">Độ sáng</label><output id="vBright" class="mono">0</output></div>
-          <input type="range" id="bright" min="-50" max="50" step="1" value="0" data-p></div>
-        <div class="sl"><div class="row"><label for="contrast">Tương phản</label><output id="vContrast" class="mono">0</output></div>
-          <input type="range" id="contrast" min="-40" max="80" step="1" value="0" data-p></div>
-        <div class="sl"><div class="row"><label for="sharp">Làm nét chữ</label><output id="vSharp" class="mono">30</output></div>
-          <input type="range" id="sharp" min="0" max="100" step="5" value="30" data-p></div>
-      </div>
-
-      <div class="sec">
-        <div class="lbl"><span>Tự chỉnh thẳng</span><button class="linkbtn" id="restoreBtn" data-p>Khôi phục ảnh gốc</button></div>
-        <div class="two">
-          <button class="btn primary" id="fixBtn" data-p>Trang này</button>
-          <button class="btn" id="fixAllBtn" data-p>Tất cả trang</button>
-        </div>
-        <div class="hint">Tìm cạnh giấy, nắn phẳng phối cảnh và xoay cho chữ nằm ngang.</div>
-      </div>
-
-      <div class="sec">
-        <div class="lbl">Chỉnh trang</div>
+        <div class="lbl"><span>Chỉnh trang</span><button class="linkbtn" id="restoreBtn" data-p>Khôi phục ảnh gốc</button></div>
         <div class="tools">
           <button class="tool" id="cropBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>Cắt</button>
           <button class="tool" id="mvL" data-p><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Dời trái</button>
           <button class="tool" id="mvR" data-p><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Dời phải</button>
         </div>
+        <div class="sublbl">Tự chỉnh thẳng</div>
+        <div class="two">
+          <button class="btn" id="fixBtn" data-p>Trang này</button>
+          <button class="btn" id="fixAllBtn" data-p>Tất cả trang</button>
+        </div>
+        <div class="hint">Tìm cạnh giấy, nắn phẳng phối cảnh và xoay cho chữ nằm ngang.</div>
       </div>
 
       <div class="sec exp">
