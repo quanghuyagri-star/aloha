@@ -1690,7 +1690,7 @@ async function saveImages() {
     const groups = buildSheets(), files = [], st = stamp();
     for (let i = 0; i < groups.length; i++) {
       setBusy('Đang tạo ảnh ' + (i + 1) + '/' + groups.length); await tick();
-      const g = groups[i], c = g.length === 1 && g[0].kind !== 'card' ? await fullRender(g[0]) : await composeA4(g, SHEET_DPI[state.q]);
+      const g = groups[i], c = g.length === 1 && g[0].kind !== 'card' ? await fullRender(g[0]) : await composeA4(g, g.some(x => x.kind === 'card') ? Math.max(300, SHEET_DPI[state.q]) : SHEET_DPI[state.q]);   // trang có CCCD: tối thiểu 300 dpi để mã QR còn đọc được
       const blob = await toBlob(c, 'image/jpeg', QUAL[state.q].q);
       files.push(new File([blob], 'quet-' + st + (groups.length > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
     }
@@ -12322,17 +12322,19 @@ function resolveParts(parts) {
   }
   return { r: resolveAddress(parts.join(', ')), text: parts.join(', ') };
 }
-/* Địa chỉ 1 = thôn/xóm, số nhà + phường/xã mới (không lặp nếu đã gõ tên xã); quá 35 ký tự thì sang Địa chỉ 2 */
-const addrOf = c => c.detail != null ? { a1: c.addr1 || '', a2: c.addr2 || '' } : composeAddr([c.addr1, c.addr2].filter(Boolean).join(', '), c.ward);
-function composeAddr(detail, ward) {
-  detail = String(detail || '').replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim(); ward = String(ward || '').trim();
-  const has = ward && slug(detail).endsWith(slug(stripType(ward)));
-  const full = ward && !has ? (detail ? detail + ', ' + ward : ward) : detail;
-  let a1, a2;
-  if (full.length <= 35) { a1 = full; a2 = ''; }
-  else if (ward && !has && detail.length <= 35 && ward.length <= 35) { a1 = detail; a2 = ward; }
-  else [a1, a2] = splitAddr(full);
-  return { a1, a2, full, over: full.length > 70 };
+/* Địa chỉ = thôn/xóm, số nhà + phường/xã mới + tỉnh/thành mới (không lặp phần đã gõ).
+   Mỗi dòng tối đa 35 ký tự: ngắt ở dấu phẩy, phần sau sang Địa chỉ 2. */
+const addrOf = c => c.detail != null && c.v2 ? { a1: c.addr1 || '', a2: c.addr2 || '' } : composeAddr(c.detail != null ? c.detail : [c.addr1, c.addr2].filter(Boolean).join(', '), c.ward, c.np != null ? VN.np[c.np] : '');
+function composeAddr(detail, ward, prov) {
+  detail = String(detail || '').replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim(); ward = String(ward || '').trim(); prov = String(prov || '').trim();
+  const segs = detail ? detail.split(/\s*,\s*/).filter(Boolean) : [], have = s => segs.some(x => slug(stripType(x)) === slug(stripType(s)));
+  if (ward && !have(ward)) segs.push(ward);
+  if (prov && !have(prov)) segs.push(prov);
+  const full = segs.join(', ');
+  let a1 = '', a2 = '';
+  for (const s of segs) { if (!a2 && (a1 ? a1.length + 2 + s.length : s.length) <= 35) a1 = a1 ? a1 + ', ' + s : s; else a2 = a2 ? a2 + ', ' + s : s; }
+  if (a1.length > 35 || a2.length > 35) [a1, a2] = splitAddr(full);
+  return { a1, a2, full, over: full.length > 70 || a2.length > 35 };
 }
 function splitAddr(s) {
   s = String(s || '').replace(/\s+/g, ' ').trim();
@@ -12419,7 +12421,29 @@ function qrWindow(canvas, x, y, ws) {
   const out = Math.round(Math.max(320, Math.min(560, s * 2))), c = document.createElement('canvas'); c.width = c.height = out;
   const cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(canvas, x0, y0, s, s, 0, 0, out, out);
   const px = cx.getImageData(0, 0, out, out).data;
-  return qrRead(px, out, out, 'dontInvert') || qrRead(adaptBin(px, out, out, 7), out, out, 'dontInvert');
+  return qrRead(px, out, out, 'dontInvert') || qrRead(adaptBin(px, out, out, 7), out, out, 'dontInvert') || (ws < 200 ? qrTiny(canvas, x, y, ws) : null);
+}
+/* Mã QR rất nhỏ (thẻ trong trang A4, khoảng 2 điểm ảnh mỗi ô): phóng 4 lần, làm nét, rồi lấy ngưỡng theo vùng. */
+function qrTiny(canvas, x, y, ws) {
+  const W = canvas.width, H = canvas.height, pad = ws * 0.15;
+  const x0 = Math.max(0, x - pad), y0 = Math.max(0, y - pad), s = Math.min(ws + 2 * pad, W - x0, H - y0), out = Math.round(Math.min(900, s * 4));
+  const c = document.createElement('canvas'); c.width = c.height = out;
+  const cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(canvas, x0, y0, s, s, 0, 0, out, out);
+  const d = cx.getImageData(0, 0, out, out).data, n = out * out, g = new Float32Array(n), sh = new Float32Array(n);
+  for (let i = 0; i < n; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  for (let yy = 0; yy < out; yy++) for (let xx = 0; xx < out; xx++) { const i = yy * out + xx; sh[i] = g[i] + 0.6 * (4 * g[i] - (xx ? g[i - 1] : g[i]) - (xx < out - 1 ? g[i + 1] : g[i]) - (yy ? g[i - out] : g[i]) - (yy < out - 1 ? g[i + out] : g[i])); }
+  const I = new Float64Array((out + 1) * (out + 1));
+  for (let yy = 0; yy < out; yy++) { let acc = 0; for (let xx = 0; xx < out; xx++) { acc += sh[yy * out + xx]; I[(yy + 1) * (out + 1) + xx + 1] = I[yy * (out + 1) + xx + 1] + acc; } }
+  const r = 24, px = new Uint8ClampedArray(n * 4);
+  for (const C of [4, 10]) {
+    for (let yy = 0; yy < out; yy++) for (let xx = 0; xx < out; xx++) {
+      const a0 = Math.max(0, xx - r), b0 = Math.max(0, yy - r), a1 = Math.min(out, xx + r + 1), b1 = Math.min(out, yy + r + 1);
+      const m = (I[b1 * (out + 1) + a1] - I[b0 * (out + 1) + a1] - I[b1 * (out + 1) + a0] + I[b0 * (out + 1) + a0]) / ((a1 - a0) * (b1 - b0));
+      const i = yy * out + xx, v = sh[i] < m - C ? 0 : 255; px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; px[i * 4 + 3] = 255;
+    }
+    const q = qrRead(px, out, out, 'dontInvert'); if (q) return q;
+  }
+  return null;
 }
 function qrWhole(canvas) {
   if (typeof jsQR !== 'function') return null;
@@ -12518,6 +12542,7 @@ function parseSMS(text) {
   m = T.match(/NGAY\s*SINH[\s:;.]*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/);
   if (m) { const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; if (isoOk(iso)) out.dob = iso; }
   m = T.match(/CAN\s*CU[O0]C[\s:;.]*(\d[\d ]{10,16})/); if (m) { const d = m[1].replace(/\s/g, '').slice(0, 12); if (/^\d{12}$/.test(d)) out.id = d; }
+  m = T.match(/NGAY\s*CAP[\s:;.]*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/); if (m) out.issue = realDate(m[1], m[2], m[3]);
   return out;
 }
 function mrzCheck(s) { const w = [7, 3, 1]; let t = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; const v = c === '<' ? 0 : /\d/.test(c) ? +c : c.charCodeAt(0) - 55; t += v * w[i % 3]; } return t % 10; }
@@ -12548,7 +12573,7 @@ const LAB = {
   origin: /que\s*quan|place\s*of\s*orig\w*|noi\s*dang\s*ky\s*khai\s*sinh|place\s*of\s*birth/,
   addr: /n[o0]i\s*th\w{2,5}\s*tr\w{1,2}\b|place\s*of\s*res\w*|n[o0]i\s*cu\s*tr\w\b/,
   exp: /co\s*gia\s*tri(\s*den)?|date\s*of\s*exp\w*|het\s*han|expiry/,
-  issue: /date\s*,?\s*month\s*,?\s*year|date\s*of\s*issue|ngay\s*,?\s*(thang\s*,?\s*nam\s*)?cap/,
+  issue: /d\w{2}e\s*,?\s*m\w{3,4}\s*,?\s*y\w{2,3}\b|date\s*of\s*issue|ngay\s*,?\s*(thang\s*,?\s*nam\s*)?cap|ngay\s*,?\s*th\w{2,5}\s*,?\s*n\w{2}\s*\//,
   card: /can\s*cuoc|identity\s*card|citizen/,
   back: /dac\s*diem|nhan\s*dang|ngon\s*tro|finger|director|cuc\s*truong/
 };
@@ -12572,6 +12597,31 @@ function fixName(n) {
   const k0 = unmark(w[0]).toUpperCase(); if (SURNAME[k0]) w[0] = SURNAME[k0];
   for (let i = 1; i < w.length - 1; i++) if (unmark(w[i]).toUpperCase() === 'THI') w[i] = 'THỊ';
   return w.join(' ');
+}
+/* Phần đầu dòng "Nơi thường trú / Place of residence: …" đọc sai thành "Place resiđec9 Xóm …": bỏ nhãn tiếng Anh và chữ rác trước thôn/xóm, số nhà. */
+const HAMLET = /\b(x[oó]m|th[oô]n|s[oố]\s*\d|s[oố]\s+nh[aà]|t[oổ]\s*(d[aâ]n\s*ph[oố]|\d)|[aấ]p\b|kh[oố]i|b[aả]n\b|l[aà]ng|đ[oộ]i|khu|ng[oõ]|ng[aá]ch|h[eẻ]m|ki[eệ]t|đ[uư][oờ]ng|ph[oố]\b|bu[oô]n|pl[eâ]i|s[oó]c|kh[oó]m|c[uụ]m|t[iể]u\s*khu)/i;
+function cleanAddrHead(s) {
+  s = String(s || '').replace(/^\s*\/\s*/, '');
+  const u = unmark(s).toLowerCase(), lab = u.match(/^\W*p\w{2,4}\s*(of\s*)?r\w{3,9}\d*\s*:?\s*/);   // "place of residence" đọc sai
+  if (lab) s = s.slice(lab[0].length);
+  const h = s.search(HAMLET); if (h > 0 && h <= 24 && !/,/.test(s.slice(0, h))) s = s.slice(h);
+  return s.trim();
+}
+/* Chữ của cột bên trái thẻ ("Có giá trị đến …") lẫn vào dòng địa chỉ: rác cuối dòng (" . X3", "-ˆ") và đầu dòng thứ hai ("x giá 24a Thanh Nho"). */
+const ADMIN_W = /^(xa|phuong|huyen|quan|tinh|thi|tran|thanh|tp|tx|so|to|thon|xom|ap|khu|ngo|ngach|hem|kiet|duong|pho|ban|khoi|lang|doi|cum|buon|soc|khom|kp)$/;
+function cleanAddrTail(s) {
+  let t = String(s || '').replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/\s+/g, ' ').trim(), prev;
+  do { prev = t; t = t.replace(/\s+\.+\s*[^\s,.]{0,3}$/u, '').replace(/[\s,.\-–—:;]+$/u, ''); } while (t !== prev);
+  return t;
+}
+function cleanAddrLead(s) {
+  const w = String(s || '').split(' '); let k = 0;
+  while (k < w.length && k < 4) {
+    const x = w[k], u = unmark(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (/^\p{Lu}/u.test(x) || ADMIN_W.test(u) || /^\d+[,.]?$/.test(x) || x.length > 4) break;
+    k++;
+  }
+  return k && k < w.length && /^\p{Lu}/u.test(w[k]) ? w.slice(k).join(' ') : s;
 }
 function parseCardText(text) {
   const L = String(text || '').normalize('NFC').split(/\r?\n/).map(s => s.replace(/[|_¬“”"`´‘’~^*#@<>{}\[\]=+]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(s => s.replace(/[^\p{L}\d]/gu, '').length >= 2);
@@ -12612,9 +12662,10 @@ function parseCardText(text) {
   if (!out.issue) { const m = all.match(/ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*((?:19|20)\d{2})/); if (m) out.issue = realDate(m[1], m[2], m[3]); }
   out.gender = after(LAB.sex, rest => { const g = unmark(rest).toLowerCase().replace(/^\s*\/?\s*sex\b/, '').split(/quoc|national/)[0].match(/\b(nam|nu+|male|female)\b/); return g ? (/^(nu+|female)$/.test(g[1]) ? 'Nữ' : 'Nam') : ''; });
   out.addrParts = after(LAB.addr, (rest, i) => {
+    rest = cleanAddrHead(rest);
     const parts = [rest.replace(/^[^\p{L}\d]+/u, '')];
     for (let j = i + 1; j < Math.min(L.length, i + 3); j++) { if (ANY_LAB.test(U[j]) || DATE_IN.test(L[j])) break; parts.push(L[j]); }
-    const p = parts.map(x => x.replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, '')).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
+    const p = parts.map((x, k) => { x = x.replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, ''); return cleanAddrTail(k ? cleanAddrLead(x) : x); }).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
     return p.length ? p : '';
   }) || [];
   out.address = out.addrParts.join(', ');
@@ -12693,7 +12744,7 @@ const Users = {
 };
 
 /* ---------- file mẫu Excel ---------- */
-const HEAD = { A: 'STT', B: 'Tên tiếng việt*', C: 'Tên viết tắt*', D: 'Tên tiếng anh*', E: 'Tên tiếng anh viết tắt*', F: 'Ngày sinh*', G: 'Giới tính*', I: 'Điện thoại di động*', J: 'Quốc tịch*', L: 'Tình trạng cư trú *', M: 'Loại thuế*', O: 'Chi tiết loại KH*', Q: 'Nghề nghiệp*', S: 'Loại ID*', U: 'Số ID*', V: 'Số ID cũ', W: 'Ngày cấp*', X: 'Ngày hết hạn*', Y: 'Vô thời hạn', Z: 'Nơi cấp*', AB: 'Loại địa chỉ*', AD: 'Quốc gia*', AF: 'Tỉnh/TP*', AH: 'Phường/xã*', AJ: 'Địa chỉ 1*', AK: 'Địa chỉ 2', AL: 'Địa chỉ 3', AM: 'Email', AN: 'Đăng ký TKTT', AO: 'Loại sản phẩm', AP: 'Ghi chú', AQ: 'Đăng ký SMS', AR: 'Đăng ký AgribankPlus', AS: 'Miễn giảm phí EMB', AX: 'Đăng ký phí OTT', AY: 'Miễn giảm phí OTT', BD: 'Phát hành thẻ ghi nợ' };
+const HEAD = { A: 'STT', B: 'Tên tiếng việt*', C: 'Tên viết tắt*', D: 'Tên tiếng anh*', E: 'Tên tiếng anh viết tắt*', F: 'Ngày sinh*', G: 'Giới tính*', I: 'Điện thoại di động*', J: 'Quốc tịch*', L: 'Tình trạng cư trú *', M: 'Loại thuế*', O: 'Chi tiết loại KH*', Q: 'Nghề nghiệp*', S: 'Loại ID*', U: 'Số ID*', V: 'Số ID cũ', W: 'Ngày cấp*', X: 'Ngày hết hạn*', Y: 'Vô thời hạn', Z: 'Nơi cấp*', AB: 'Loại địa chỉ*', AD: 'Quốc gia*', AF: 'Tỉnh/TP*', AH: 'Phường/xã*', AJ: 'Địa chỉ 1*', AK: 'Địa chỉ 2', AL: 'Địa chỉ 3', AM: 'Email', AN: 'Đăng ký TKTT', AO: 'Loại sản phẩm', AP: 'Ghi chú', AQ: 'Đăng ký SMS', AS: 'Miễn giảm phí EMB', AX: 'Đăng ký phí OTT', AY: 'Miễn giảm phí OTT', BD: 'Phát hành thẻ ghi nợ' };
 const MAIN = 'DANG_KY_MOI', FIRST_ROW = 4, MAX_ROWS = 500;
 const loose = s => unmark(tone(s)).replace(/[^a-z0-9]/g, '');
 const colNum = c => [...c].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
@@ -12846,7 +12897,7 @@ function renderLock() {
   $('cifMain').hidden = true; $('cifLock').hidden = false; $('forgotBox').hidden = true;
   $('lockTitle').textContent = pick ? 'Mở danh sách khách hàng' : 'Tạo người dùng';
   $('lockHint').textContent = pick ? 'Chọn tên của bạn rồi nhập mã PIN. Mỗi người chỉ xem được khách hàng do mình nhập.'
-    : 'Mỗi người dùng có tên và mã PIN riêng. Khách hàng của bạn được mã hóa bằng mã PIN này, chỉ lưu trên máy; người khác dùng chung máy cũng không xem được. Quên mã PIN thì không mở lại được.';
+    : 'Mỗi người dùng có tên và mã PIN riêng. Khách hàng của bạn được mã hóa bằng mã PIN này, chỉ lưu trên máy; người khác dùng chung máy cũng không xem được. Quên mã PIN thì không mở lại được. Mở bằng tab thường, không dùng tab Riêng tư/Ẩn danh: tab đó xóa hết dữ liệu khi đóng.';
   DB.memoryOnly().then(m => { if (m) $('lockHint').textContent += ' Trình duyệt này không cho lưu dữ liệu (chế độ riêng tư?): danh sách sẽ mất khi đóng trang.'; });
   const L = $('userList'); L.replaceChildren();
   if (pick) LOCK.users.forEach(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ubtn'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(u.id === LOCK.pid)); b.textContent = u.name; b.onclick = () => { LOCK.pid = u.id; $('pinErr').textContent = ''; renderLock(); }; L.appendChild(b); });
@@ -13017,7 +13068,7 @@ function recogSummary() {
   const box = $('recog'), ev = S.ev;
   if (!ev || ev.manual || ev.pending.size || $('cifForm').hidden) { box.hidden = true; return; }
   const { need, look } = needList(), got = REQ.length - need.length;
-  const chip = (fid, extra, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rchip' + (cls ? ' ' + cls : ''); b.textContent = FLABEL[fid] + (extra ? ' (' + extra + ')' : ''); b.onclick = () => { const el = F(fid); el.closest('.fld').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 350); }; return b; };
+  const chip = (fid, extra, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rchip' + (cls ? ' ' + cls : ''); b.textContent = FLABEL[fid] + (extra ? ' (' + extra + ')' : ''); b.onclick = () => { const el = F(fid); el.closest('.fld').scrollIntoView({ behavior: 'smooth', block: 'center' }); if (el.type !== 'date') setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 350); }; return b; };
   const row = (label, items) => { const d = document.createElement('div'), l = document.createElement('div'), c = document.createElement('div'); l.className = 'rl'; l.textContent = label; c.className = 'chips'; c.append(...items); d.append(l, c); return d; };
   box.replaceChildren(); box.className = 'recog' + (need.length ? ' need' : '');
   const head = document.createElement('div'); head.className = 'rl';
@@ -13071,7 +13122,7 @@ function openForm(c, ev) {
     F('place').value = c.place || placeFor(c.issue); F('expiry').value = c.noExp ? '' : (c.expiry || ''); F('noexp').checked = !!c.noExp; F('expiry').disabled = !!c.noExp;
     F('phone').value = c.phone || ''; fillJobs(c.job); F('card').value = c.addrCard || '';
     fillProv(c.np); fillWard(c.np, c.ward, c.alt); S.alt = c.alt || [];
-    F('addr1').value = c.detail != null ? c.detail : [c.addr1, c.addr2].filter(Boolean).join(', '); F('email').value = c.email || ''; F('nameok').checked = !!c.nameOk;
+    F('addr1').value = c.detail != null ? c.detail : [c.addr1, c.addr2].filter(Boolean).join(', ').replace(new RegExp('(,\\s*)?' + String(c.ward || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), ''); F('email').value = c.email || ''; F('nameok').checked = !!c.nameOk;
     if (c.email) $('optBox').open = true;
     REQ.forEach(k => S.touched.add(k)); ['noexp', 'oldid', 'email', 'card', 'wardq'].forEach(k => S.touched.add(k));
     wardSum();
@@ -13090,7 +13141,7 @@ function readForm() {
     name, nameOk: !!nameIssue(name) && F('nameok').checked, dob: F('dob').value, gender: F('gender').value, id: F('id').value.replace(/\D/g, ''), oldId: F('oldid').value.replace(/\D/g, ''),
     issue: F('issue').value, place: F('place').value, expiry: F('expiry').value, noExp: F('noexp').checked, phone: F('phone').value.replace(/\D/g, ''),
     job: F('job').value, addrCard: F('card').value, np, ward: F('ward').value, detail: F('addr1').value.replace(/\s+/g, ' ').trim(),
-    addr1: composeAddr(F('addr1').value, F('ward').value).a1, addr2: composeAddr(F('addr1').value, F('ward').value).a2, email: F('email').value.trim(), alt: S.alt
+    addr1: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a1, addr2: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a2, v2: true, email: F('email').value.trim(), alt: S.alt
   };
 }
 function validate(c) {
@@ -13109,7 +13160,7 @@ function validate(c) {
   if (c.np == null) e.prov = 'Chọn tỉnh/thành phố mới.';
   if (!c.ward) e.ward = 'Chọn phường/xã mới.';
   if (!c.detail) e.addr1 = 'Nhập thôn/xóm hoặc số nhà, đường.';
-  else if (composeAddr(c.detail, c.ward).over) e.addr1 = 'Địa chỉ dài quá 70 ký tự (tính cả tên xã): viết gọn lại, ví dụ "Số 12, Ngõ 64".';
+  else if (composeAddr(c.detail, c.ward, c.np != null ? VN.np[c.np] : '').over) e.addr1 = 'Địa chỉ dài quá 2 dòng 35 ký tự (tính cả xã và tỉnh): viết gọn phần thôn/xóm, số nhà.';
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) e.email = 'Email chưa đúng.';
   document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad'); const x = f.querySelector('.err'); if (x) x.textContent = ''; });
   nameHint();
@@ -13216,12 +13267,12 @@ function wardSearch(final) {
 }
 /* địa chỉ đầy đủ: thôn/xóm + xã mới + tỉnh mới (trong Excel, "Địa chỉ 3" tự lấy xã và tỉnh) */
 function fullAddr() {
-  const el = $('fullAddr'), det = F('addr1').value.trim(), ward = F('ward').value; el.replaceChildren();
+  const el = $('fullAddr'), det = F('addr1').value.trim(), ward = F('ward').value, np = F('prov').value; el.replaceChildren();
   if (!det && !ward) return;
-  const a = composeAddr(det, ward), line = (lab, v) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = v; d.append(lab, b); return d; };
+  const a = composeAddr(det, ward, np !== '' ? VN.np[+np] : ''), line = (lab, v) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = v; d.append(lab, b); return d; };
   el.append(line(`Địa chỉ 1 (${a.a1.length}/35): `, a.a1));
   if (a.a2) el.append(line(`Địa chỉ 2 (${a.a2.length}/35): `, a.a2));
-  if (a.over) { const w = document.createElement('div'); w.className = 'over'; w.textContent = 'Dài quá 70 ký tự: viết gọn lại phần thôn/xóm, số nhà.'; el.append(w); }
+  if (a.over) { const w = document.createElement('div'); w.className = 'over'; w.textContent = 'Dài quá 2 dòng: viết gọn lại phần thôn/xóm, số nhà.'; el.append(w); }
 }
 
 /* ---------- đọc ảnh thành dữ liệu khách hàng ---------- */
@@ -13323,11 +13374,16 @@ function compose(ev) {
   if (b) { put('id', b.id, 'mrz'); put('dob', b.dob, 'mrz'); put('gender', b.sex, 'mrz'); }
   if (o) { put('name', o.name && titleCase(o.name), 'ocr'); put('dob', o.dob, 'ocr'); put('gender', o.gender, 'ocr'); if (idAgrees(o.id, d.dob, d.gender) !== false) put('id', o.id, 'ocr'); put('issue', o.issue, 'ocr'); }
   if (t) put('issue', t.issue, 'back');
+  if (s) put('issue', s.issue, 'sms');
   if (b) put('name', b.name && titleCase(b.name), 'mrz');
   if (s) { put('id', s.id, 'sms'); put('dob', s.dob, 'sms'); put('name', s.name && titleCase(s.name), 'sms'); put('phone', s.phones[0], 'sms'); }
   /* ô người dùng đã sửa: dùng giá trị đang nhập để tính các ô phụ thuộc và để đối chiếu */
   for (const k of ['name', 'dob', 'gender', 'id', 'issue', 'phone']) if (S.touched.has(k)) { d[k] = k === 'name' ? titleCase(F(k).value) : F(k).value.trim(); src[k] = ''; }
   const vals = { name: [q && q.name, o && o.name, b && b.name, s && s.name], dob: [q && q.dob, b && b.dob, o && o.dob, s && s.dob], gender: [q && q.gender, b && b.sex, o && o.gender], id: [q && q.id, b && b.id, o && o.id, s && s.id] };
+  /* ngày cấp: đánh dấu ✓ khi hai nguồn khớp (thẻ và tin nhắn 1414) */
+  if (d.issue && src.issue && [q && q.issue, t && t.issue, o && o.issue, s && s.issue].filter(v => v === d.issue).length >= 2) src.issue += '✓';
+  if (s && s.issue && d.issue && s.issue !== d.issue && !S.touched.has('issue')) n.push({ k: 'bad', t: `Ngày cấp trong tin nhắn (${dmy(s.issue)}) khác trên thẻ (${dmy(d.issue)}). Kiểm tra lại.` });
+  if (d.issue && d.issue === today()) n.push({ k: 'bad', top: true, t: 'Ngày cấp đang là hôm nay: kiểm tra lại (bấm vào ô ngày trên iPhone có thể tự điền ngày hôm nay).' });
   const own = { qr: 0, ocr: 1, mrz: 2, sms: 3 }, ownDob = { qr: 0, mrz: 1, ocr: 2, sms: 3 };
   for (const k of ['name', 'dob', 'gender', 'id']) {
     if (!d[k] || !src[k] || (k === 'name' && src[k] === 'ocr')) continue;   // tên đọc từ chữ in: dấu vẫn phải nhìn lại thẻ
@@ -13732,7 +13788,7 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
 
 /* dùng cho kiểm thử */
-window.__cif = { Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
+window.__cif = { composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
 })();
 
 </script>
