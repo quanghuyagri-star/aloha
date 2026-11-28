@@ -115,6 +115,40 @@ button{font:inherit;color:inherit}
 .seg.c4{grid-template-columns:repeat(4,1fr)}
 .seg.c2{grid-template-columns:repeat(2,1fr)}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg.c5{grid-template-columns:repeat(5,1fr)}
+.seg.c5 button{font-size:12.5px;white-space:nowrap;padding:0 2px}
+.sheets{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+.sheet{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted)}
+.sheet canvas{width:72px;height:auto;display:block;border:1px solid var(--line);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.thumb em{position:absolute;right:3px;top:3px;font-style:normal;font-size:10px;line-height:15px;padding:0 4px;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+#printArea{display:none}
+.sheet{background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.sheet:hover canvas{border-color:var(--accent)}
+.ed{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:10px;
+  padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.edbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.edbar h2{margin:0;font-size:17px;font-weight:600}
+.edstage{flex:1;min-height:0;display:grid;place-items:center;background:var(--stage);border-radius:12px;overflow:hidden}
+.edpaper{position:relative;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);touch-action:none;-webkit-user-select:none;user-select:none}
+.edit{position:absolute;cursor:move;touch-action:none}
+.edit canvas{display:block;width:100%;height:100%}
+.edit.card{box-shadow:0 0 0 1px #9a9a9a}
+.edit.sel{outline:2px solid var(--accent);outline-offset:1px;z-index:2}
+.edit .rs{display:none;position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:nwse-resize}
+.edit .rs::after{content:"";position:absolute;inset:-10px}
+.edit.sel .rs{display:block}
+.edtools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.edtools .grp{display:flex;gap:8px}
+#edInfo{font-size:12.5px;color:var(--muted)}
+@media print{
+  @page{size:A4;margin:0}
+  :root{padding:0!important}
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea img{display:block;width:210mm;height:297mm;break-after:page;page-break-after:always}
+}
 .seg button{min-height:44px;padding:0 4px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:500;font-size:14px;cursor:pointer;touch-action:manipulation}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
@@ -172,7 +206,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
           <p>Chụp tài liệu hoặc chọn ảnh có sẵn trong máy.</p>
           <div class="row">
             <button class="btn primary" data-add="cam"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>Chụp ảnh</button>
-            <button class="btn" data-add="pick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Chọn ảnh</button>
+            <button class="btn" data-add="pick"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Tải ảnh lên</button>
           </div>
         </div>
         <div class="busy" id="busy" hidden></div>
@@ -196,8 +230,9 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
     <section class="panel" aria-label="Chỉnh sửa và xuất file">
       <div class="sec">
         <div class="lbl">Bộ lọc</div>
-        <div class="seg c4" id="filters">
+        <div class="seg c5" id="filters">
           <button data-f="orig" data-p>Gốc</button>
+          <button data-f="color" data-p>Màu</button>
           <button data-f="doc" data-p>Tài liệu</button>
           <button data-f="bw" data-p>Trắng đen</button>
           <button data-f="gray" data-p>Xám</button>
@@ -225,6 +260,16 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
       </div>
 
       <div class="sec">
+        <div class="lbl">Loại trang</div>
+        <div class="seg c2" id="kinds" role="group" aria-label="Loại trang">
+          <button data-k="doc" data-p>Tài liệu</button>
+          <button data-k="card" data-p>Thẻ, CCCD</button>
+        </div>
+        <label class="chk" id="joinRow"><input type="checkbox" id="joinPrev" data-p>Ghép chung tờ A4 với trang trước</label>
+        <div class="hint">Thẻ, CCCD được in đúng kích thước thật 85,6 × 54 mm. Hai mặt thẻ chụp liền nhau tự ghép vào một tờ.</div>
+      </div>
+
+      <div class="sec">
         <div class="lbl">Chỉnh trang</div>
         <div class="tools">
           <button class="tool" id="rotL" data-p><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Xoay trái</button>
@@ -244,19 +289,49 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
           <button data-q="high" aria-pressed="false">Cao</button>
         </div>
         <div class="hint" id="qHint"></div>
+        <div class="lbl">Bố cục tờ A4</div>
+        <div class="seg c4" id="layouts" role="group" aria-label="Số ảnh mỗi tờ">
+          <button data-l="auto" aria-pressed="true">Tự động</button>
+          <button data-l="1" aria-pressed="false">1 ảnh</button>
+          <button data-l="2" aria-pressed="false">2 ảnh</button>
+          <button data-l="4" aria-pressed="false">4 ảnh</button>
+        </div>
+        <div class="sheets" id="sheets" aria-label="Xem trước các tờ"></div>
+        <div class="hint">Bấm vào một tờ để tự kéo ảnh, phóng to thu nhỏ hoặc cắt bớt từng ảnh.</div>
         <div class="seg c2" id="sizes" role="group" aria-label="Khổ giấy PDF">
           <button data-s="a4" aria-pressed="true">Khổ A4</button>
           <button data-s="fit" aria-pressed="false">Theo ảnh</button>
         </div>
         <div class="hint">Mọi trang trong danh sách được gộp thành một file PDF, theo thứ tự ảnh thu nhỏ.</div>
         <button class="btn primary" id="pdfBtn" data-p><span style="display:inline-flex;align-items:center;gap:8px"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Xuất PDF</span><span class="mono" id="pdfInfo" style="font-weight:500;font-size:13px"></span></button>
-        <button class="btn" id="jpgBtn" data-p>Lưu trang này (JPG)</button>
+        <div class="two">
+          <button class="btn" id="imgBtn" data-p>Lưu ảnh vào máy</button>
+          <button class="btn" id="printBtn" data-p>In</button>
+        </div>
         <div class="note" id="note" aria-live="polite"></div>
       </div>
     </section>
   </main>
 </div>
 
+<div class="ed" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="edbar">
+    <button class="btn sm" id="edAuto">Tự động</button>
+    <h2 id="edTitle">Tờ 1</h2>
+    <button class="btn sm primary" id="edDone">Xong</button>
+  </div>
+  <div class="edstage" id="edStage"><div class="edpaper" id="edPaper"></div></div>
+  <div class="edtools">
+    <span class="mono" id="edInfo"></span>
+    <div class="grp">
+      <button class="btn sm" id="edReal">Cỡ thật</button>
+      <button class="btn sm" id="edFit">Vừa tờ</button>
+      <button class="btn sm" id="edCrop">Cắt ảnh</button>
+    </div>
+  </div>
+  <div class="hint">Kéo ảnh để đổi vị trí. Kéo nút tròn ở góc để phóng to, thu nhỏ. Ảnh tự hít vào giữa tờ.</div>
+</div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="pick" accept="image/*" multiple hidden>
@@ -270,7 +345,8 @@ const QUAL = { low: { side: 1600, q: 0.78 }, std: { side: 2400, q: 0.88 }, high:
 const QHINT = { low: 'Nhẹ: cạnh dài khoảng 1600 px, file nhỏ, hợp gửi tin nhắn.', std: 'Chuẩn: cạnh dài khoảng 2400 px, đọc rõ khi in A4.', high: 'Cao: cạnh dài khoảng 3200 px, nét nhất, file lớn hơn. Ảnh gốc nhỏ hơn thì giữ nguyên, không phóng to.' };
 const stage = $('stage'), frame = $('frame'), cv = $('cv'), box = $('box'), cropEl = $('crop');
 const pages = [];
-const state = { cur: -1, size: 'a4', q: 'std' };
+const state = { cur: -1, size: 'a4', q: 'std', layout: 'auto' };
+const A4W = 595.28, A4H = 841.89, CARD_W = 85.6 * 72 / 25.4, CARD_H = 53.98 * 72 / 25.4;
 let cropMode = false, draft = null, showOrig = false, busy = false, dlOk = null, dl = null;
 let view = null, uid = 0, rtoken = 0, raf = 0, thumbTimer = 0, toastTimer = 0;
 
@@ -281,7 +357,7 @@ const toBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b
 const fmt = v => v > 0 ? '+' + v : String(v);
 
 /* ---------- toast ---------- */
-function toast(msg, action) {
+function toast(msg, action, ms) {
   const t = $('toast');
   t.replaceChildren();
   const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
@@ -292,7 +368,7 @@ function toast(msg, action) {
   }
   t.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), action ? 6000 : 3400);
+  toastTimer = setTimeout(() => t.classList.remove('on'), ms || (action ? 6000 : 3400));
 }
 
 /* ---------- image helpers ---------- */
@@ -380,8 +456,16 @@ function adjust(c, filter, bright, contrast, sharp) {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
   if (filter === 'doc' || filter === 'bw') flatten(c, d);
-  const lo = filter === 'doc' ? 45 : filter === 'bw' ? 105 : 0;
-  const hi = filter === 'doc' ? 225 : filter === 'bw' ? 190 : 255;
+  let lo = filter === 'doc' ? 45 : filter === 'bw' ? 105 : 0;
+  let hi = filter === 'doc' ? 225 : filter === 'bw' ? 190 : 255;
+  if (filter === 'color') {
+    /* Auto levels on luminance: keeps colours (photo, hologram) but lifts a dull or dark capture. */
+    const hs = new Uint32Array(256); let tot = 0;
+    for (let i = 0; i < d.length; i += 16) { hs[(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0]++; tot++; }
+    let acc = 0; lo = 0; while (lo < 254 && (acc += hs[lo]) < tot * 0.005) lo++;
+    acc = 0; hi = 255; while (hi > 1 && (acc += hs[hi]) < tot * 0.005) hi--;
+    lo = Math.min(lo, 60); hi = Math.max(hi, 190);
+  }
   const k = 1 + contrast / 100, lut = new Uint8ClampedArray(256);
   for (let v = 0; v < 256; v++) {
     let x = clamp((v - lo) / (hi - lo), 0, 1) * 255;
@@ -413,7 +497,7 @@ function renderPage(p, rc, maxSide, o = {}) {
 /* ---------- pages ---------- */
 function newPage(blob, w, h, extra) {
   return Object.assign({ id: ++uid, blob, w, h, rot: 0, crop: { x: 0, y: 0, w: 1, h: 1 },
-    filter: 'doc', bright: 0, contrast: 0, sharp: SHARP0, thumb: document.createElement('canvas') }, extra || {});
+    filter: 'doc', kind: 'doc', join: null, bright: 0, contrast: 0, sharp: SHARP0, thumb: document.createElement('canvas') }, extra || {});
 }
 function drawThumb(p, rc) {
   const o = renderPage(p, rc, 220);
@@ -452,12 +536,14 @@ async function addFiles(files) {
     }
     setBusy(null);
   }
-  if (pages.length === 1 && pages[0].sample) pages.length = 0;
+  for (let i = pages.length - 1; i >= 0; i--) if (pages[i].sample) pages.splice(i, 1);
   const first = pages.length;
   pages.push(...added);
   state.cur = first;
   syncAll();
-  if (auto) toast(fixed === added.length ? 'Đã chỉnh thẳng ' + fixed + ' ảnh.'
+  const cards = added.filter(p => p.kind === 'card').length;
+  if (auto && cards) toast('Đã nhận ra ' + cards + ' thẻ. Hai mặt thẻ liền nhau được ghép vào một tờ A4.');
+  else if (auto) toast(fixed === added.length ? 'Đã chỉnh thẳng ' + fixed + ' ảnh.'
     : fixed ? 'Đã chỉnh thẳng ' + fixed + '/' + added.length + ' ảnh. Ảnh còn lại giữ nguyên.'
     : 'Không nhận ra cạnh giấy. Ảnh được giữ nguyên, bạn có thể cắt bằng tay.');
 }
@@ -513,14 +599,34 @@ function grayBlur(d, w, h) {
   }
   return a;
 }
-/* Brightest large blob = paper. Holes (ink, stamps) are filled, then the four extreme points
-   of the blob (min/max of x+y and x-y) give the page corners: TL, TR, BR, BL. */
-function segment(g, w, h, t) {
+function boxBlur(a, w, h, R) {
+  const b = new Float32Array(a.length), win = 2 * R + 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let t = 0;
+    for (let k = -R; k <= R; k++) t += a[o + (k < 0 ? 0 : k >= w ? w - 1 : k)];
+    for (let x = 0; x < w; x++) { b[o + x] = t / win; t += a[o + (x + R + 1 >= w ? w - 1 : x + R + 1)] - a[o + (x - R < 0 ? 0 : x - R)]; }
+  }
+  for (let x = 0; x < w; x++) {
+    let t = 0;
+    for (let k = -R; k <= R; k++) t += b[(k < 0 ? 0 : k >= h ? h - 1 : k) * w + x];
+    for (let y = 0; y < h; y++) { a[y * w + x] = t / win; t += b[(y + R + 1 >= h ? h - 1 : y + R + 1) * w + x] - b[(y - R < 0 ? 0 : y - R) * w + x]; }
+  }
+  return a;
+}
+function medianOf(chs, idxs) {
+  return chs.map(a => {
+    const hs = new Uint32Array(256); for (const i of idxs) hs[a[i] | 0]++;
+    let acc = 0; for (let v = 0; v < 256; v++) { acc += hs[v]; if (acc >= idxs.length / 2) return v; }
+    return 255;
+  });
+}
+/* Largest region above threshold t, with holes (photo, text, stamps) filled. */
+function maskFrom(g, w, h, t) {
   const n = w * h, lab = new Int32Array(n), stack = new Int32Array(n);
   let best = 0, bestId = 0, id = 0;
-  for (let s = 0; s < n; s++) {
-    if (lab[s] || g[s] <= t) continue;
-    id++; let sp = 0, cnt = 0; stack[sp++] = s; lab[s] = id;
+  for (let s0 = 0; s0 < n; s0++) {
+    if (lab[s0] || g[s0] <= t) continue;
+    id++; let sp = 0, cnt = 0; stack[sp++] = s0; lab[s0] = id;
     while (sp) {
       const p = stack[--sp]; cnt++;
       const x = p % w, y = (p / w) | 0;
@@ -531,7 +637,7 @@ function segment(g, w, h, t) {
     }
     if (cnt > best) { best = cnt; bestId = id; }
   }
-  if (!bestId || best < 0.1 * n) return null;
+  if (!bestId || best < 0.03 * n) return null;
   const bg = new Uint8Array(n); let sp = 0;
   const seed = p => { if (lab[p] !== bestId && !bg[p]) { bg[p] = 1; stack[sp++] = p; } };
   for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
@@ -540,18 +646,156 @@ function segment(g, w, h, t) {
     const p = stack[--sp], x = p % w, y = (p / w) | 0;
     if (x > 0) seed(p - 1); if (x < w - 1) seed(p + 1); if (y > 0) seed(p - w); if (y < h - 1) seed(p + w);
   }
-  let area = 0, tl = [0, 0], tr = [0, 0], br = [0, 0], bl = [0, 0];
-  let mnS = 1e9, mxS = -1e9, mnD = 1e9, mxD = -1e9;
+  const mask = new Uint8Array(n); let area = 0;
+  for (let i = 0; i < n; i++) if (!bg[i]) { mask[i] = 1; area++; }
+  return { mask, area };
+}
+function convexHull(P) {
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+/* Outline -> convex hull -> 4 dominant corners -> straight lines fitted to each side (so rounded card corners
+   give the true corner), returned as TL, TR, BR, BL. */
+function quadFromMask(mask, w, h) {
+  const B = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (bg[y * w + x]) continue;
-    area++;
-    const s = x + y, d = x - y;
-    if (s < mnS) { mnS = s; tl = [x, y]; } if (s > mxS) { mxS = s; br = [x, y]; }
-    if (d > mxD) { mxD = d; tr = [x, y]; } if (d < mnD) { mnD = d; bl = [x, y]; }
+    const i = y * w + x; if (!mask[i]) continue;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1 || !mask[i - 1] || !mask[i + 1] || !mask[i - w] || !mask[i + w]) B.push([x, y]);
   }
-  const pts = [tl, tr, br, bl];
-  let q = 0; for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; q += a[0] * b[1] - b[0] * a[1]; }
-  return { pts, area, quadArea: Math.abs(q) / 2 };
+  if (B.length < 20) return null;
+  const H = convexHull(B.slice());
+  if (H.length < 4) return null;
+  const tri = (a, b, c) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  while (H.length > 4) {
+    let bi = 0, bv = Infinity;
+    for (let k = 0; k < H.length; k++) { const v = tri(H[(k - 1 + H.length) % H.length], H[k], H[(k + 1) % H.length]); if (v < bv) { bv = v; bi = k; } }
+    H.splice(bi, 1);
+  }
+  /* Fit each side twice: a loose pass (the chord between rounded corners sits a little inside the edge),
+     then a tight pass around that first line. */
+  const S = Math.max(w, h), lines = [];
+  const fit = (L0, len, tol) => {
+    let n = 0, mx = 0, my = 0; const sel = [];
+    for (const p of B) {
+      const rx = p[0] - L0[0], ry = p[1] - L0[1], t = (rx * L0[2] + ry * L0[3]) / len;
+      if (t > 0.12 && t < 0.88 && Math.abs(rx * L0[3] - ry * L0[2]) < tol) { sel.push(p); mx += p[0]; my += p[1]; n++; }
+    }
+    if (n < 6) return null;
+    mx /= n; my /= n; let sxx = 0, syy = 0, sxy = 0;
+    for (const p of sel) { const a = p[0] - mx, b = p[1] - my; sxx += a * a; syy += b * b; sxy += a * b; }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let dx = Math.cos(th), dy = Math.sin(th);
+    if (dx * L0[2] + dy * L0[3] < 0) { dx = -dx; dy = -dy; }
+    // keep the start point where the chord started, projected onto the new line
+    const t0 = (L0[0] - mx) * dx + (L0[1] - my) * dy;
+    return [mx + t0 * dx, my + t0 * dy, dx, dy];
+  };
+  for (let k = 0; k < 4; k++) {
+    const A = H[k], C = H[(k + 1) % 4], len = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1;
+    const L0 = [A[0], A[1], (C[0] - A[0]) / len, (C[1] - A[1]) / len];
+    const L1 = fit(L0, len, Math.max(3, S * 0.03)) || L0;
+    lines.push(fit(L1, len, Math.max(2, S * 0.008)) || L1);
+  }
+  const Q = [];
+  for (let k = 0; k < 4; k++) {
+    const L1 = lines[(k + 3) % 4], L2 = lines[k], den = L1[2] * L2[3] - L1[3] * L2[2];
+    let p = H[k];
+    if (Math.abs(den) > 1e-6) {
+      const t = ((L2[0] - L1[0]) * L2[3] - (L2[1] - L1[1]) * L2[2]) / den, q = [L1[0] + t * L1[2], L1[1] + t * L1[3]];
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.max(w, h) * 0.06) p = q;
+    }
+    Q.push([p[0], p[1]]);
+  }
+  return orderQuad(Q);
+}
+function orderQuad(Q) {
+  const cx = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0]) / 4, cy = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1]) / 4;
+  Q = Q.slice().sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+  let s0 = 0; for (let k = 1; k < 4; k++) if (Q[k][0] + Q[k][1] < Q[s0][0] + Q[s0][1]) s0 = k;
+  return [0, 1, 2, 3].map(k => Q[(s0 + k) % 4]);
+}
+/* Fallback for a card that barely stands out (light card on white paper): find long straight edges,
+   then four of them that form a card-shaped outline (85.6 x 54 mm, about 1.59 : 1). */
+function houghCard(ch, w, h) {
+  const n = w * h, M = new Float32Array(n), A = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; let bm = -1, bx = 0, by = 0;
+    for (let c = 0; c < 3; c++) {
+      const a = ch[c];
+      const gx = a[i - w + 1] + 2 * a[i + 1] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - 1] - a[i + w - 1];
+      const gy = a[i + w - 1] + 2 * a[i + w] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - w] - a[i - w + 1];
+      const m = gx * gx + gy * gy; if (m > bm) { bm = m; bx = gx; by = gy; }
+    }
+    M[i] = Math.sqrt(bm); A[i] = Math.atan2(by, bx);
+  }
+  const E = new Uint8Array(n), mags = [];
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, dx = Math.round(Math.cos(A[i])), dy = Math.round(Math.sin(A[i])), o = dy * w + dx;
+    if (M[i] > 0 && M[i] >= M[i + o] && M[i] > M[i - o]) { E[i] = 1; mags.push(M[i]); }
+  }
+  if (mags.length < 50) return null;
+  mags.sort((a, b) => a - b);
+  const T = Math.max(15, 1.3 * mags[mags.length >> 1]);
+  for (let i = 0; i < n; i++) if (E[i] && M[i] <= T) E[i] = 0;
+  const D = Math.ceil(Math.hypot(w, h)), R = 2 * D + 1, acc = new Uint32Array(180 * R);
+  const COS = new Float64Array(180), SIN = new Float64Array(180);
+  for (let t = 0; t < 180; t++) { COS[t] = Math.cos(t * Math.PI / 180); SIN[t] = Math.sin(t * Math.PI / 180); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!E[i]) continue;
+    const deg = Math.round(((A[i] * 180 / Math.PI) % 180 + 180) % 180);
+    for (let d = -3; d <= 3; d++) { const t = (deg + d + 180) % 180; acc[t * R + Math.round(x * COS[t] + y * SIN[t]) + D]++; }
+  }
+  const minV = Math.max(20, 0.12 * Math.min(w, h)), peaks = [];
+  for (let t = 0; t < 180; t++) for (let r = 4; r < R - 4; r++) {
+    const v = acc[t * R + r]; if (v < minV) continue;
+    let mx = true;
+    for (let dt = -3; dt <= 3 && mx; dt++) for (let dr = -4; dr <= 4; dr++) {
+      if (!dt && !dr) continue; const tt = (t + dt + 180) % 180, rr = (t + dt < 0 || t + dt >= 180) ? R - 1 - (r + dr) : r + dr;
+      if (rr >= 0 && rr < R && acc[tt * R + rr] > v) { mx = false; break; }
+    }
+    if (mx) peaks.push({ t, r: r - D, v });
+  }
+  peaks.sort((a, b) => b.v - a.v);
+  const Ls = peaks.slice(0, 24).map(p => ({ t: p.t, c: COS[p.t], s: SIN[p.t], r: p.r }));
+  const adiff = (a, b) => { const d = Math.abs(a - b) % 180; return d > 90 ? 180 - d : d; };
+  const meet = (a, b) => { const den = a.c * b.s - b.c * a.s; if (Math.abs(den) < 1e-6) return null; return [(a.r * b.s - b.r * a.s) / den, (a.c * b.r - b.c * a.r) / den]; };
+  const support = (P, Q) => {
+    const len = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nx = -(Q[1] - P[1]) / len, ny = (Q[0] - P[0]) / len, na = Math.atan2(ny, nx);
+    let hit = 0, tot = 0;
+    for (let j = 1; j < 30; j++) {
+      const t = 0.05 + 0.9 * j / 30, px = P[0] + (Q[0] - P[0]) * t, py = P[1] + (Q[1] - P[1]) * t; tot++;
+      for (let s = -2; s <= 2; s++) {
+        const xx = Math.round(px + nx * s), yy = Math.round(py + ny * s);
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const i = yy * w + xx; if (E[i] && Math.abs(Math.cos(A[i] - na)) > 0.85) { hit++; break; }
+      }
+    }
+    return hit / tot;
+  };
+  const pairs = [];
+  for (let i = 0; i < Ls.length; i++) for (let j = i + 1; j < Ls.length; j++) if (adiff(Ls[i].t, Ls[j].t) <= 12) pairs.push([Ls[i], Ls[j]]);
+  let best = null;
+  for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+    const [a, b] = pairs[i], [c, d] = pairs[j];
+    if (adiff(a.t, c.t) < 50) continue;
+    const P = [meet(a, c), meet(c, b), meet(b, d), meet(d, a)];
+    if (P.some(p => !p || p[0] < -0.01 * w || p[0] > 1.01 * w || p[1] < -0.01 * h || p[1] > 1.01 * h)) continue;
+    const q = orderQuad(P);
+    if (!convexOK(q, w, h)) continue;
+    let qa = 0; for (let k = 0; k < 4; k++) { const u = q[k], v = q[(k + 1) % 4]; qa += u[0] * v[1] - v[0] * u[1]; }
+    const frac = Math.abs(qa) / 2 / (w * h); if (frac < 0.05 || frac > 0.9) continue;
+    const dd = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]);
+    const s1 = dd(q[0], q[1]) + dd(q[3], q[2]), s2 = dd(q[0], q[3]) + dd(q[1], q[2]), ar = Math.max(s1, s2) / Math.min(s1, s2);
+    if (ar < 1.45 || ar > 1.75) continue;
+    const sup = [0, 1, 2, 3].map(k => support(q[k], q[(k + 1) % 4])), mn = Math.min(...sup), avg = (sup[0] + sup[1] + sup[2] + sup[3]) / 4;
+    if (mn < 0.6 || avg < 0.75) continue;
+    const score = 0.5 * mn + 0.5 * avg + 0.6 * Math.min(frac, 0.5);
+    if (!best || score > best.score) best = { q, score };
+  }
+  return best ? best.q : null;
 }
 function convexOK(p, w, h) {
   let sign = 0;
@@ -564,21 +808,113 @@ function convexOK(p, w, h) {
   }
   return true;
 }
-function detectQuad(img, w, h) {
-  const g = grayBlur(img, w, h), t0 = otsu(g);
-  let best = null;
-  for (const f of [0.75, 0.9, 1, 1.12]) {
-    const r = segment(g, w, h, t0 * f); if (!r) continue;
-    const frac = r.quadArea / (w * h);
-    if (frac < 0.15 || frac > 0.985 || !convexOK(r.pts, w, h)) continue;
-    const fill = r.area / r.quadArea;
-    if (!best || fill > best.fill) best = { pts: r.pts, fill };
+function evalQuad(q, r, G, gMean, w, h, strict) {
+  let qa = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; qa += a[0] * b[1] - b[0] * a[1]; }
+  const sgn = qa > 0 ? 1 : -1; qa = Math.abs(qa) / 2;
+  const frac = qa / (w * h); if (frac < 0.05 || frac > 0.985) return null;
+  if (!convexOK(q, w, h)) return null;
+  /* Cut off by the frame (the page runs past the photo edge): its corners there are not real corners. */
+  let touch = 0;
+  for (let x = 0; x < w; x++) { touch += r.mask[x] + r.mask[(h - 1) * w + x]; }
+  for (let y = 1; y < h - 1; y++) { touch += r.mask[y * w] + r.mask[y * w + w - 1]; }
+  if (touch > 0.02 * (2 * w + 2 * h)) return null;
+  if (q.some(p => p[0] < -0.01 * w || p[0] > 1.01 * w || p[1] < -0.01 * h || p[1] > 1.01 * h)) return null;
+  const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+  const dif = (x, y) => { const d = Math.abs(x - y) % 180; return d > 90 ? 180 - d : d; };
+  if (dif(ang(q[0], q[1]), ang(q[3], q[2])) > 18 || dif(ang(q[0], q[3]), ang(q[1], q[2])) > 18) return null;
+  let inside = 0;
+  const E = [0, 1, 2, 3].map(i => { const a = q[i], b = q[(i + 1) % 4]; return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; });
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!r.mask[y * w + x]) continue;
+    let ok = true;
+    for (const e of E) if (sgn * (e[2] * (y - e[1]) - e[3] * (x - e[0])) < 0) { ok = false; break; }
+    if (ok) inside++;
   }
-  if (!best || best.fill < 0.82) return null;
-  const c = best.pts, m = 0.025;
-  const full = c[0][0] < w * m && c[0][1] < h * m && c[1][0] > w * (1 - m) && c[1][1] < h * m &&
-    c[2][0] > w * (1 - m) && c[2][1] > h * (1 - m) && c[3][0] < w * m && c[3][1] > h * (1 - m);
-  return full ? null : best.pts;
+  const iou = inside / (r.area + qa - inside);
+  if (iou < (strict ? 0.9 : 0.86)) return null;
+  let es = 0, ec = 0;
+  for (const e of E) {
+    const len = Math.hypot(e[2], e[3]) || 1, nx = -e[3] / len, ny = e[2] / len;
+    for (let j = 1; j < 24; j++) {
+      const t = 0.08 + 0.84 * j / 24, px = e[0] + e[2] * t, py = e[1] + e[3] * t; let mg = 0;
+      for (let s = -2; s <= 2; s++) { const xx = Math.round(px + nx * s), yy = Math.round(py + ny * s); if (xx > 0 && yy > 0 && xx < w - 1 && yy < h - 1) mg = Math.max(mg, G[yy * w + xx]); }
+      es += mg; ec++;
+    }
+  }
+  const edge = es / ec / (gMean + 1);
+  if (edge < (strict ? 2.6 : 1.3)) return null;
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const s1 = d(q[0], q[1]) + d(q[3], q[2]), s2 = d(q[0], q[3]) + d(q[1], q[2]), ar = Math.max(s1, s2) / Math.min(s1, s2);
+  if (ar > 3) return null;   // a thin strip (a line of text), never a page or a card
+  return { frac, score: iou + 0.15 * Math.min(edge, 6) / 6 + 0.3 * Math.min(frac, 0.5) + (ar > 1.45 && ar < 1.75 ? 0.05 : 0) };
+}
+/* Find the page or card: try three ways of telling it from the background (brightness, difference from the
+   border colour, likeness to the centre colour), several thresholds each, and keep the best-scoring outline. */
+function detectQuad(img, w, h) {
+  const n = w * h;
+  const ch = [0, 1, 2].map(c => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = img[i * 4 + c]; return boxBlur(a, w, h, 2); });
+  const L = new Float32Array(n);
+  for (let i = 0; i < n; i++) L[i] = 0.299 * ch[0][i] + 0.587 * ch[1][i] + 0.114 * ch[2][i];
+  const G = new Float32Array(n); let gs = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; let mg = 0;
+    for (let c = 0; c < 3; c++) {
+      const a = ch[c];
+      const gx = a[i - w + 1] + 2 * a[i + 1] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - 1] - a[i + w - 1];
+      const gy = a[i + w - 1] + 2 * a[i + w] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - w] - a[i - w + 1];
+      const v = Math.abs(gx) + Math.abs(gy); if (v > mg) mg = v;
+    }
+    G[i] = mg; gs += mg;
+  }
+  const gMean = gs / n, ring = Math.max(2, Math.round(Math.min(w, h) * 0.03)), rIdx = [], cIdx = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (x < ring || y < ring || x >= w - ring || y >= h - ring) rIdx.push(y * w + x);
+    else if (x > w * 0.42 && x < w * 0.58 && y > h * 0.42 && y < h * 0.58) cIdx.push(y * w + x);
+  }
+  const dist = c => { const a = new Float32Array(n); for (let i = 0; i < n; i++) { const v = Math.hypot(ch[0][i] - c[0], ch[1][i] - c[1], ch[2][i] - c[2]); a[i] = v > 255 ? 255 : v; } return a; };
+  const D1 = dist(medianOf(ch, rIdx)), D2 = dist(medianOf(ch, cIdx));
+  for (let i = 0; i < n; i++) D2[i] = 255 - D2[i];
+  /* Outline only: strong edges, thickened by one pixel; the area they enclose is the object
+     (works for a light card on a light table, where colours alone cannot tell them apart). */
+  const tries = [L, D1, D2].map(g => { const t0 = otsu(g); return [g, [0.8, 1, 1.2].map(f => Math.min(250, t0 * f)), false]; });
+  for (const f of [0.8, 1.5, 2.5]) {
+    const te = f * gMean, E0 = new Uint8Array(n), E = new Float32Array(n);
+    for (let i = 0; i < n; i++) if (G[i] > te) E0[i] = 1;
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x; let on = 0;
+      for (let dy = -2; dy <= 2 && !on; dy++) for (let dx = -2; dx <= 2; dx++) if (E0[i + dy * w + dx]) { on = 1; break; }
+      if (on) E[i] = 255;
+    }
+    tries.push([E, [128], true]);
+  }
+  let best = null;
+  for (const [g, ts, isEdge] of tries) {
+    for (const t of ts) {
+      const r = maskFrom(g, w, h, t); if (!r) continue;
+      if (isEdge) {   // pull the outline back onto the edge itself
+        for (let pass = 0; pass < 3; pass++) {
+          const m = r.mask.slice();
+          for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (m[i] && (!m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w])) { r.mask[i] = 0; r.area--; } }
+        }
+      }
+      const q = quadFromMask(r.mask, w, h); if (!q) continue;
+      const ev = evalQuad(q, r, G, gMean, w, h, isEdge);
+      if (ev && (!best || ev.score > best.score)) best = { pts: q, score: ev.score, frac: ev.frac };
+    }
+  }
+  /* Nothing found, or only something small (maybe the photo or a band inside a card): try straight edges. */
+  if (!best || best.frac < 0.12) {
+    const hq = houghCard(ch, w, h);
+    if (hq) {
+      if (!best) return hq;
+      const c = best.pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+      let qa = 0; for (let k = 0; k < 4; k++) { const u = hq[k], v = hq[(k + 1) % 4]; qa += u[0] * v[1] - v[0] * u[1]; }
+      const sg = qa > 0 ? 1 : -1;
+      const inside = [0, 1, 2, 3].every(k => { const u = hq[k], v = hq[(k + 1) % 4]; return sg * ((v[0] - u[0]) * (c[1] - u[1]) - (v[1] - u[1]) * (c[0] - u[0])) >= 0; });
+      if (inside) return hq;
+    }
+  }
+  return best ? best.pts : null;
 }
 /* Text-line skew: the angle at which projected ink rows are sharpest (clockwise tilt is positive). */
 function estimateSkew(d, w, h) {
@@ -651,10 +987,10 @@ function rotateSmall(c, deg) {
   return { canvas: out, crop: { x: (1 - s) / 2, y: (1 - s) / 2, w: s, h: s } };
 }
 function autoFix(rc) {
-  let work = rc, crop = { x: 0, y: 0, w: 1, h: 1 }, kind = null, angle = 0;
+  let work = rc, crop = { x: 0, y: 0, w: 1, h: 1 }, kind = null, angle = 0, card = false;
   const sd = smallData(rc, 480), q = detectQuad(sd.data, sd.w, sd.h);
   if (q) {
-    const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, k = 0.994;
+    const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, k = 0.99;
     const P = q.map(p => [(cx + (p[0] - cx) * k) / sd.s, (cy + (p[1] - cy) * k) / sd.s]);
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     let ow = (dist(P[0], P[1]) + dist(P[3], P[2])) / 2, oh = (dist(P[0], P[3]) + dist(P[1], P[2])) / 2;
@@ -663,21 +999,33 @@ function autoFix(rc) {
     const out = document.createElement('canvas'); out.width = ow; out.height = oh;
     out.getContext('2d').putImageData(new ImageData(warpData(src.data, rc.width, rc.height, P, ow, oh), ow, oh), 0, 0);
     work = out; kind = 'warp';
+    const ar = Math.max(ow, oh) / Math.min(ow, oh); card = ar > 1.45 && ar < 1.78;   // CCCD is 1.59 : 1; an A4 page is 1.41 : 1
+    if (card && oh > ow) work = rotated(out, 3);   // a card held upright in a portrait photo: turn it landscape
   }
-  const s2 = smallData(work, 800), sk = estimateSkew(s2.data, s2.w, s2.h);
+  else {
+    /* No outline found, but the photo itself has card proportions: the card fills the frame. */
+    const ar = Math.max(rc.width, rc.height) / Math.min(rc.width, rc.height);
+    if (ar >= 1.5 && ar <= 1.68) { card = true; kind = 'frame'; if (rc.height > rc.width) work = rotated(rc, 3); }
+  }
+  const s2 = card ? null : smallData(work, 800), sk = s2 ? estimateSkew(s2.data, s2.w, s2.h) : null;
   if (sk) {
     const a = Math.abs(sk.angle);
     const ok = kind === 'warp' ? (a >= 0.6 && a <= 5 && sk.conf > 1.1) : (a >= 0.4 && sk.conf > 1.15);
     if (ok) { const r = rotateSmall(work, sk.angle); work = r.canvas; crop = r.crop; angle = sk.angle; kind = kind ? 'warp+skew' : 'skew'; }
   }
-  return kind ? { canvas: work, crop, kind, angle } : null;
+  return kind ? { canvas: work, crop, kind, angle, card } : null;
 }
 async function straighten(p) {
   const rc = rotated(await decode(p.blob), p.rot), res = autoFix(rc);
-  if (!res) return false;
+  if (!res) {
+    /* A phone screenshot (tall, nothing to straighten): keep it as it is rather than whitening it. */
+    if (!p.prev && p.filter === 'doc' && Math.max(rc.width, rc.height) / Math.min(rc.width, rc.height) > 1.9) p.filter = 'orig';
+    return false;
+  }
   const blob = await toBlob(res.canvas, 'image/jpeg', 0.95);
-  if (!p.prev) p.prev = { blob: p.blob, w: p.w, h: p.h, rot: p.rot, crop: p.crop };
+  if (!p.prev) p.prev = { blob: p.blob, w: p.w, h: p.h, rot: p.rot, crop: p.crop, kind: p.kind, filter: p.filter };
   p.blob = blob; p.w = res.canvas.width; p.h = res.canvas.height; p.rot = 0; p.crop = res.crop;
+  if (res.card && p.kind !== 'card') { p.kind = 'card'; if (p.filter === 'doc' || p.filter === 'bw') p.filter = 'color'; }
   drawThumb(p, res.canvas); view = null;
   return true;
 }
@@ -729,15 +1077,16 @@ async function refresh() {
   fitFrame(out.width, out.height);
   updateDims(p, v.rc);
   clearTimeout(thumbTimer);
-  thumbTimer = setTimeout(() => { if (cur() === p && view && view.rc && !cropMode) { drawThumb(p, view.rc); } }, 160);
+  thumbTimer = setTimeout(() => { if (cur() === p && view && view.rc && !cropMode) { drawThumb(p, view.rc); renderSheets(); } }, 160);
 }
 function updateDims(p, rc) {
   const c = cropMode ? draft : p.crop;
   const w = Math.round(c.w * rc.width), h = Math.round(c.h * rc.height);
-  const dpi = w <= h ? Math.min(w / 8.27, h / 11.69) : Math.min(w / 11.69, h / 8.27);
+  const isCard = p.kind === 'card';
+  const dpi = isCard ? Math.max(w, h) / 3.37 : w <= h ? Math.min(w / 8.27, h / 11.69) : Math.min(w / 11.69, h / 8.27);
   const el = $('dims'); el.replaceChildren();
   if (p.sample) { const s = document.createElement('span'); s.className = 'chip'; s.textContent = 'Ảnh mẫu'; el.appendChild(s); }
-  const t = document.createElement('span'); t.className = 'mono'; t.textContent = w + ' × ' + h + ' px · ≈ ' + Math.round(dpi) + ' dpi trên A4';
+  const t = document.createElement('span'); t.className = 'mono'; t.textContent = w + ' × ' + h + ' px · ≈ ' + Math.round(dpi) + (isCard ? ' dpi khi in đúng cỡ thẻ' : ' dpi trên A4');
   el.appendChild(t);
 }
 function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(refresh); }
@@ -752,13 +1101,14 @@ function renderStrip() {
     b.setAttribute('aria-label', 'Trang ' + (i + 1));
     b.setAttribute('aria-current', i === state.cur ? 'true' : 'false');
     b.appendChild(p.thumb);
+    if (p.kind === 'card') { const e = document.createElement('em'); e.textContent = 'Thẻ'; b.appendChild(e); }
     const n = document.createElement('span'); n.textContent = i + 1; b.appendChild(n);
     b.onclick = () => select(i);
     s.appendChild(b);
     if (i === state.cur) active = b;
   });
   [['cam', 'Chụp', 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
-   ['pick', 'Ảnh', 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21']].forEach(([id, label, path]) => {
+   ['pick', 'Tải ảnh', 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21']].forEach(([id, label, path]) => {
     const b = document.createElement('button'); b.className = 'addtile'; b.dataset.add = id;
     b.setAttribute('aria-label', id === 'cam' ? 'Chụp thêm trang' : 'Chọn thêm ảnh');
     b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
@@ -769,6 +1119,11 @@ function renderStrip() {
 }
 function syncControls() {
   const p = cur();
+  document.querySelectorAll('#kinds [data-k]').forEach(b => b.setAttribute('aria-pressed', String(!!p && p.kind === b.dataset.k)));
+  document.querySelectorAll('#layouts [data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === state.layout)));
+  $('joinRow').hidden = !(p && state.layout === 'auto' && state.cur > 0);
+  if (p) $('joinPrev').checked = joinedEff(state.cur);
+  const nSheets = renderSheets();
   document.querySelectorAll('#filters [data-f]').forEach(b => b.setAttribute('aria-pressed', String(!!p && p.filter === b.dataset.f)));
   $('bright').value = p ? p.bright : 0; $('contrast').value = p ? p.contrast : 0;
   $('vBright').textContent = fmt(p ? p.bright : 0); $('vContrast').textContent = fmt(p ? p.contrast : 0);
@@ -776,7 +1131,7 @@ function syncControls() {
   document.querySelectorAll('#quals [data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === state.q)));
   $('qHint').textContent = QHINT[state.q];
   document.querySelectorAll('#sizes [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === state.size)));
-  $('pdfInfo').textContent = pages.length + ' trang';
+  $('pdfInfo').textContent = pages.length + ' ảnh · ' + nSheets + ' tờ';
   $('fixAllBtn').textContent = pages.length > 1 ? 'Tất cả (' + pages.length + ')' : 'Tất cả trang';
   $('count').textContent = (p ? state.cur + 1 : 0) + ' / ' + pages.length;
 }
@@ -791,7 +1146,7 @@ function setControls() {
   const rb = $('restoreBtn'), pc = cur();
   rb.disabled = rb.disabled || !(pc && pc.prev);
   const exportBlocked = dlOk === false;
-  ['pdfBtn', 'jpgBtn'].forEach(id => { if (exportBlocked) $(id).disabled = true; });
+  ['pdfBtn', 'imgBtn'].forEach(id => { if (exportBlocked) $(id).disabled = true; });
   $('metaAct').hidden = cropMode; $('cropAct').hidden = !cropMode;
   frame.classList.toggle('cropping', cropMode); cropEl.hidden = !cropMode;
 }
@@ -845,30 +1200,140 @@ frame.addEventListener('pointercancel', endDrag);
 
 /* ---------- export ---------- */
 // <pdf>
-function buildPDF(imgs, mode) {
+/* Group pages into A4 sheets. Auto: the two sides of a card share a sheet; "join" lets any page join the sheet before it. */
+function buildSheets() {
+  const out = [], L = state.layout;
+  if (L !== 'auto') { const n = +L; for (let i = 0; i < pages.length; i += n) out.push(pages.slice(i, i + n)); return out; }
+  pages.forEach((p, i) => {
+    const last = out[out.length - 1];
+    let join = false;
+    if (i > 0 && last && last.length < 6) {
+      if (p.join === true) join = true;
+      else if (p.join == null) join = p.kind === 'card' && last.length < 2 && last.every(q => q.kind === 'card');
+    }
+    if (join) last.push(p); else out.push([p]);
+  });
+  return out;
+}
+function joinedEff(i) {
+  let idx = 0;
+  for (const g of buildSheets()) { if (i === idx) return false; idx += g.length; if (i < idx) return true; }
+  return false;
+}
+function pageDims(p) {
+  const rw = p.rot % 2 ? p.h : p.w, rh = p.rot % 2 ? p.w : p.h;
+  return { w: Math.max(1, p.crop.w * rw), h: Math.max(1, p.crop.h * rh), card: p.kind === 'card' };
+}
+/* Sheet geometry in PDF points, y measured from the top. Cards keep their real size (85.6 x 54 mm). */
+function layoutAuto(group, size) {
+  const it = group.map(pageDims), n = it.length;
+  const fitIn = (d, cw, ch) => {
+    if (d.card) { const land = d.w >= d.h, w = land ? CARD_W : CARD_H, h = land ? CARD_H : CARD_W, k = Math.min(1, cw / w, ch / h); return [w * k, h * k]; }
+    const k = Math.min(cw / d.w, ch / d.h); return [d.w * k, d.h * k];
+  };
+  if (n === 1 && !it[0].card) {
+    const d = it[0];
+    if (size === 'fit') { const k = 842 / Math.max(d.w, d.h), pw = d.w * k, ph = d.h * k; return { pw, ph, rects: [{ x: 0, y: 0, dw: pw, dh: ph, border: false }] }; }
+    const land = d.w > d.h, pw = land ? A4H : A4W, ph = land ? A4W : A4H, [dw, dh] = fitIn(d, pw, ph);
+    return { pw, ph, rects: [{ x: (pw - dw) / 2, y: (ph - dh) / 2, dw, dh, border: false }] };
+  }
+  const pw = A4W, ph = A4H, rects = [];
+  if (it.every(d => d.card)) {
+    const cols = n <= 3 ? 1 : 2, gap = 28, cellW = CARD_W, cellH = Math.max(...it.map(d => d.w >= d.h ? CARD_H : CARD_W));
+    const x0 = (pw - (cols * cellW + (cols - 1) * gap)) / 2, y0 = 64;
+    it.forEach((d, k) => {
+      const c = k % cols, r = Math.floor(k / cols), [dw, dh] = fitIn(d, cellW, cellH);
+      rects.push({ x: x0 + c * (cellW + gap) + (cellW - dw) / 2, y: y0 + r * (cellH + gap) + (cellH - dh) / 2, dw, dh, border: true });
+    });
+    return { pw, ph, rects };
+  }
+  const M = 34, gap = 16;
+  /* Mixed sheet: cards at real size in a band across the top, other pictures share the rest. */
+  const cardIdx = [], otherIdx = [];
+  it.forEach((d, k) => (d.card ? cardIdx : otherIdx).push(k));
+  let top = M;
+  if (cardIdx.length) {
+    const per = 2, cg = 24, rowsC = Math.ceil(cardIdx.length / per);
+    for (let r = 0; r < rowsC; r++) {
+      const row = cardIdx.slice(r * per, r * per + per);
+      const sz = row.map(k => fitIn(it[k], (pw - 2 * M - cg) / 2, A4H));
+      const rowH = Math.max(...sz.map(z => z[1])), rowW = sz.reduce((a, z) => a + z[0], 0) + cg * (row.length - 1);
+      let x = (pw - rowW) / 2;
+      row.forEach((k, j) => { rects[k] = { x, y: top + (rowH - sz[j][1]) / 2, dw: sz[j][0], dh: sz[j][1], border: true }; x += sz[j][0] + cg; });
+      top += rowH + gap;
+    }
+    top += 8;
+  }
+  const m = otherIdx.length;
+  if (m) {
+    const cols = m <= 2 ? 1 : 2, rows = Math.ceil(m / cols);
+    const cellW = (pw - 2 * M - (cols - 1) * gap) / cols, cellH = (ph - top - M - (rows - 1) * gap) / rows;
+    otherIdx.forEach((k, j) => {
+      const c = j % cols, r = Math.floor(j / cols), [dw, dh] = fitIn(it[k], cellW, cellH);
+      rects[k] = { x: M + c * (cellW + gap) + (cellW - dw) / 2, y: top + r * (cellH + gap) + (cellH - dh) / 2, dw, dh, border: false };
+    });
+  }
+  return { pw, ph, rects };
+}
+/* Auto layout, then any position the user set by hand for this exact sheet. Width is stored; height follows
+   the picture, so a later crop or rotation keeps the picture undistorted. */
+function layoutSheet(group, size) {
+  const L = layoutAuto(group, size);
+  if (!(Math.abs(L.pw - A4W) < 1 || Math.abs(L.pw - A4H) < 1)) return L;
+  const sig = group.map(p => p.id).join(',');
+  group.forEach((p, k) => {
+    const pl = p.place; if (!pl || pl.sig !== sig || pl.pw !== L.pw) return;
+    const d = pageDims(p);
+    L.rects[k] = { x: pl.x, y: pl.y, dw: pl.dw, dh: pl.dw * d.h / d.w, border: d.card };
+  });
+  return L;
+}
+function renderSheets() {
+  const box = $('sheets'); if (!box) return 0;
+  box.replaceChildren();
+  const sh = buildSheets();
+  sh.forEach((g, i) => {
+    const L = layoutSheet(g, state.size), W = 144, H = Math.round(W * L.ph / L.pw), s = W / L.pw;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+    L.rects.forEach((r, k) => {
+      if (g[k].thumb.width) x.drawImage(g[k].thumb, r.x * s, r.y * s, r.dw * s, r.dh * s);
+      if (r.border) { x.strokeStyle = '#9a9a9a'; x.lineWidth = 1; x.strokeRect(r.x * s, r.y * s, r.dw * s, r.dh * s); }
+    });
+    const wrap = document.createElement('button'); wrap.type = 'button'; wrap.className = 'sheet';
+    wrap.setAttribute('aria-label', 'Sắp xếp tờ ' + (i + 1)); wrap.onclick = () => openEditor(i);
+    const lb = document.createElement('span'); lb.textContent = 'Tờ ' + (i + 1);
+    wrap.append(c, lb); box.appendChild(wrap);
+  });
+  return sh.length;
+}
+function buildPDF(sheets) {
   const enc = new TextEncoder(), parts = [], offs = []; let off = 0;
   const w = s => { const u = typeof s === 'string' ? enc.encode(s) : s; parts.push(u); off += u.length; };
-  const f = v => v.toFixed(2), n = imgs.length, total = 2 + 3 * n;
+  const f = v => v.toFixed(2);
+  let next = 3;
+  const plan = sheets.map(sh => { const po = next++, co = next++; return { po, co, ios: sh.items.map(() => next++) }; });
+  const total = next - 1;
   w('%PDF-1.4\n'); w(new Uint8Array([37, 226, 227, 207, 211, 10]));
   offs[1] = off; w('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-  const kids = imgs.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ');
-  offs[2] = off; w('2 0 obj\n<< /Type /Pages /Kids [' + kids + '] /Count ' + n + ' >>\nendobj\n');
-  imgs.forEach((im, i) => {
-    const po = 3 + 3 * i, co = po + 1, io = po + 2, land = im.w > im.h;
-    let pw, ph, dw, dh, dx, dy;
-    if (mode === 'a4') {
-      pw = land ? 841.89 : 595.28; ph = land ? 595.28 : 841.89;
-      const k = Math.min(pw / im.w, ph / im.h); dw = im.w * k; dh = im.h * k; dx = (pw - dw) / 2; dy = (ph - dh) / 2;
-    } else {
-      const k = 842 / Math.max(im.w, im.h); pw = im.w * k; ph = im.h * k; dw = pw; dh = ph; dx = 0; dy = 0;
-    }
-    offs[po] = off;
-    w(po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(pw) + ' ' + f(ph) + '] /Resources << /XObject << /Im0 ' + io + ' 0 R >> >> /Contents ' + co + ' 0 R >>\nendobj\n');
-    const cs = 'q ' + f(dw) + ' 0 0 ' + f(dh) + ' ' + f(dx) + ' ' + f(dy) + ' cm /Im0 Do Q';
-    offs[co] = off; w(co + ' 0 obj\n<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream\nendobj\n');
-    offs[io] = off;
-    w(io + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>\nstream\n');
-    w(im.bytes); w('\nendstream\nendobj\n');
+  offs[2] = off; w('2 0 obj\n<< /Type /Pages /Kids [' + plan.map(p => p.po + ' 0 R').join(' ') + '] /Count ' + sheets.length + ' >>\nendobj\n');
+  sheets.forEach((sh, i) => {
+    const pl = plan[i];
+    const xo = pl.ios.map((io, k) => '/Im' + k + ' ' + io + ' 0 R').join(' ');
+    offs[pl.po] = off;
+    w(pl.po + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(sh.pw) + ' ' + f(sh.ph) + '] /Resources << /XObject << ' + xo + ' >> >> /Contents ' + pl.co + ' 0 R >>\nendobj\n');
+    let cs = '';
+    sh.items.forEach((it, k) => {
+      const y = sh.ph - it.y - it.dh;
+      cs += 'q ' + f(it.dw) + ' 0 0 ' + f(it.dh) + ' ' + f(it.x) + ' ' + f(y) + ' cm /Im' + k + ' Do Q\n';
+      if (it.border) cs += 'q 0.6 G 0.5 w ' + f(it.x) + ' ' + f(y) + ' ' + f(it.dw) + ' ' + f(it.dh) + ' re S Q\n';
+    });
+    offs[pl.co] = off; w(pl.co + ' 0 obj\n<< /Length ' + cs.length + ' >>\nstream\n' + cs + 'endstream\nendobj\n');
+    sh.items.forEach((im, k) => {
+      const io = pl.ios[k]; offs[io] = off;
+      w(io + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>\nstream\n');
+      w(im.bytes); w('\nendstream\nendobj\n');
+    });
   });
   const xo = off; let x = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
   for (let i = 1; i <= total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
@@ -896,19 +1361,94 @@ async function fullRender(p) {
 async function exportPDF() {
   if (!pages.length || busy) return;
   try {
-    const imgs = [];
-    for (let i = 0; i < pages.length; i++) {
-      setBusy('Đang xử lý trang ' + (i + 1) + '/' + pages.length); await tick();
-      const p = pages[i], out = await fullRender(p);
-      const blob = await toBlob(out, 'image/jpeg', Math.max(0.6, QUAL[state.q].q - (p.filter === 'bw' ? 0.06 : 0)));
-      imgs.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: out.width, h: out.height });
+    const groups = buildSheets(), out = []; let n = 0;
+    for (const g of groups) {
+      const L = layoutSheet(g, state.size), items = [];
+      for (let k = 0; k < g.length; k++) {
+        n++; setBusy('Đang xử lý ảnh ' + n + '/' + pages.length); await tick();
+        const p = g[k], o = await fullRender(p);
+        const blob = await toBlob(o, 'image/jpeg', Math.max(0.6, QUAL[state.q].q - (p.filter === 'bw' ? 0.06 : 0)));
+        items.push(Object.assign({ bytes: new Uint8Array(await blob.arrayBuffer()), w: o.width, h: o.height }, L.rects[k]));
+      }
+      out.push({ pw: L.pw, ph: L.ph, items });
     }
     setBusy('Đang tạo PDF…'); await tick();
-    const pdf = buildPDF(imgs, state.size);
+    const pdf = buildPDF(out);
     setBusy(null);
-    await saveFile(pdf, 'quet-' + stamp() + '.pdf');
-  } catch (e) { toast('Không tạo được PDF. Thử lại với ít trang hơn.'); }
+    const name = 'quet-' + stamp() + '.pdf';
+    await deliverFiles([new File([pdf], name, { type: 'application/pdf' })], 'Lưu PDF');
+  } catch (e) { toast('Không tạo được PDF. Thử lại với ít trang hơn hoặc chất lượng Nhẹ.'); }
   finally { if (busy) setBusy(null); }
+}
+/* One A4 sheet drawn at the given dpi. */
+async function composeA4(g, dpi) {
+  const L = layoutSheet(g, 'a4'), S = dpi / 72, c = document.createElement('canvas');
+  c.width = Math.round(L.pw * S); c.height = Math.round(L.ph * S);
+  const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
+  for (let k = 0; k < g.length; k++) {
+    const r = L.rects[k], o = await fullRender(g[k]);
+    x.drawImage(o, r.x * S, r.y * S, r.dw * S, r.dh * S);
+    if (r.border) { x.strokeStyle = '#9a9a9a'; x.lineWidth = Math.max(1, S * 0.5); x.strokeRect(r.x * S, r.y * S, r.dw * S, r.dh * S); }
+  }
+  return c;
+}
+async function printSheets() {
+  if (!pages.length || busy) return;
+  const area = $('printArea'), urls = [];
+  const clear = () => { area.replaceChildren(); urls.forEach(u => URL.revokeObjectURL(u)); };
+  try {
+    clear();
+    const groups = buildSheets();
+    for (let i = 0; i < groups.length; i++) {
+      setBusy('Đang chuẩn bị in tờ ' + (i + 1) + '/' + groups.length); await tick();
+      const u = URL.createObjectURL(await toBlob(await composeA4(groups[i], 200), 'image/jpeg', 0.92)); urls.push(u);
+      const img = new Image(); img.src = u; img.alt = ''; area.appendChild(img);
+    }
+    await Promise.all(Array.from(area.querySelectorAll('img')).map(im => im.decode ? im.decode().catch(() => {}) : null));
+    setBusy(null);
+    window.addEventListener('afterprint', clear, { once: true });
+    window.print();
+  } catch (e) { clear(); toast('Không chuẩn bị được bản in. Hãy xuất PDF rồi in từ file.'); }
+  finally { if (busy) setBusy(null); }
+}
+/* Save each A4 sheet as a photo. A single document page is saved as the page itself, without white margins.
+   iPhone/iPad: web pages cannot write to Photos directly, so the share menu opens with "Save Image".
+   Android and computers: the file downloads, and the gallery shows it in the Downloads album. */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SHEET_DPI = { low: 150, std: 200, high: 300 };
+async function saveImages() {
+  if (!pages.length || busy) return;
+  try {
+    const groups = buildSheets(), files = [], st = stamp();
+    for (let i = 0; i < groups.length; i++) {
+      setBusy('Đang tạo ảnh ' + (i + 1) + '/' + groups.length); await tick();
+      const g = groups[i], c = g.length === 1 && g[0].kind !== 'card' ? await fullRender(g[0]) : await composeA4(g, SHEET_DPI[state.q]);
+      const blob = await toBlob(c, 'image/jpeg', QUAL[state.q].q);
+      files.push(new File([blob], 'quet-' + st + (groups.length > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
+    }
+    setBusy(null);
+    await deliverFiles(files, 'Lưu vào Ảnh');
+  } catch (e) { toast('Không tạo được ảnh. Thử chất lượng Nhẹ.'); }
+  finally { if (busy) setBusy(null); }
+}
+function canShareFiles(files) {
+  if (!IS_IOS || !navigator.share || !navigator.canShare) return false;
+  try { return navigator.canShare({ files }); } catch (e) { return false; }
+}
+/* iPhone: the share menu ("Lưu hình ảnh" puts photos in the Photos library; "Lưu vào Tệp" keeps a PDF).
+   Elsewhere: an ordinary download. */
+async function deliverFiles(files, label) {
+  if (canShareFiles(files)) {
+    try { await navigator.share({ files }); return; }
+    catch (e) {
+      if (e && e.name === 'AbortError') return;
+      // preparing the file took longer than the tap allows: one more tap opens the menu
+      toast(files.length > 1 ? files.length + ' file đã sẵn sàng.' : 'File đã sẵn sàng.', { label, fn: () => deliverFiles(files, label) }, 20000);
+      return;
+    }
+  }
+  for (const f of files) { await saveFile(f, f.name); await new Promise(r => setTimeout(r, 400)); }
+  if (files.length > 1) toast('Đã lưu ' + files.length + ' file. Xem trong mục Tải xuống.');
 }
 async function exportJPG() {
   const p = cur(); if (!p || busy) return;
@@ -969,6 +1509,153 @@ function makeSample() {
   return c;
 }
 
+/* A made-up library card (front and back) on a dark desk, to show card pairing. */
+function makeSampleCard(side) {
+  const W = 1400, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), F = 'Arial, Helvetica, sans-serif';
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#4a4f58'); g.addColorStop(1, '#2e3238');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.save(); x.translate(W / 2, H / 2); x.rotate(side === 'front' ? -0.06 : 0.05);
+  const cw = 900, ch = Math.round(900 / 1.586), r = 40;
+  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 30; x.shadowOffsetY = 10;
+  x.beginPath(); x.roundRect ? x.roundRect(-cw / 2, -ch / 2, cw, ch, r) : x.rect(-cw / 2, -ch / 2, cw, ch);
+  x.fillStyle = side === 'front' ? '#f3ece6' : '#eef0f2'; x.fill(); x.shadowColor = 'transparent';
+  x.save(); x.clip();
+  x.fillStyle = '#8C1D40'; x.fillRect(-cw / 2 + 30, -ch / 2 + 26, cw - 60, 84);
+  x.fillStyle = '#ffffff'; x.font = '700 40px ' + F; x.textAlign = 'left';
+  x.fillText(side === 'front' ? 'THẺ THƯ VIỆN MẪU' : 'MẶT SAU THẺ MẪU', -cw / 2 + 56, -ch / 2 + 82);
+  x.fillStyle = '#2a2024'; x.font = '400 30px ' + F;
+  if (side === 'front') {
+    x.fillStyle = '#c9c1bc'; x.fillRect(-cw / 2 + 40, -ch / 2 + 130, 210, 260);
+    x.fillStyle = '#8f8682'; x.beginPath(); x.arc(-cw / 2 + 145, -ch / 2 + 220, 55, 0, Math.PI * 2); x.fill();
+    x.fillRect(-cw / 2 + 70, -ch / 2 + 300, 150, 90);
+    x.fillStyle = '#2a2024';
+    [['Họ tên:', 'Người dùng mẫu'], ['Số thẻ:', '0000 0001'], ['Ngày cấp:', '02/11/2026'], ['Hạn dùng:', '02/11/2027']].forEach((l, i) => {
+      x.font = '600 30px ' + F; x.fillText(l[0], -cw / 2 + 290, -ch / 2 + 170 + i * 62);
+      x.font = '400 30px ' + F; x.fillText(l[1], -cw / 2 + 450, -ch / 2 + 170 + i * 62);
+    });
+  } else {
+    x.fillStyle = '#20191c';
+    for (let i = 0, px = -cw / 2 + 60; px < cw / 2 - 60; i++) { const bw = 3 + ((i * 7) % 5) * 2; x.fillRect(px, -ch / 2 + 140, bw, 140); px += bw + 4 + ((i * 3) % 4) * 2; }
+    x.font = '400 28px ' + F;
+    ['Thẻ dùng để thử chức năng ghép hai mặt.', 'Không có giá trị sử dụng.'].forEach((t, i) => x.fillText(t, -cw / 2 + 60, -ch / 2 + 350 + i * 44));
+  }
+  x.restore(); x.restore();
+  x.globalCompositeOperation = 'multiply';
+  const rg = x.createRadialGradient(W * 0.3, H * 0.75, 30, W * 0.3, H * 0.75, 520); rg.addColorStop(0, 'rgb(200,200,206)'); rg.addColorStop(1, 'rgb(255,255,255)');
+  x.fillStyle = rg; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+/* ---------- sheet editor ---------- */
+let ed = null;
+const MM = 25.4 / 72;
+function edGroup() {
+  if (!ed) return null;
+  const want = ed.ids.join(',');
+  return buildSheets().find(g => g.map(p => p.id).join(',') === want) || null;
+}
+function openEditor(i) {
+  if (busy || cropMode) return;
+  const g = buildSheets()[i]; if (!g) return;
+  ed = { ids: g.map(p => p.id), sel: 0, can: new Map(), drag: null, gi: i };
+  $('edTitle').textContent = 'Tờ ' + (i + 1);
+  $('ed').hidden = false; edRender(); $('edDone').focus();
+  (async () => {   // sharper previews than the thumbnails
+    for (const p of g) {
+      try { const rc = rotated(await decode(p.blob), p.rot); if (!ed) return; ed.can.set(p.id, renderPage(p, rc, 900)); edRender(); } catch (e) {}
+    }
+  })();
+}
+function closeEditor() { ed = null; $('ed').hidden = true; syncControls(); }
+function edScale(L) {
+  const st = $('edStage'), aw = st.clientWidth - 24, ah = st.clientHeight - 24;
+  return Math.max(0.1, Math.min(aw / L.pw, ah / L.ph));
+}
+function edRender() {
+  const g = edGroup(); if (!g) { closeEditor(); return; }
+  const L = layoutSheet(g, 'a4'), k = edScale(L), paper = $('edPaper');
+  ed.L = L; ed.k = k; ed.g = g;
+  paper.style.width = L.pw * k + 'px'; paper.style.height = L.ph * k + 'px';
+  paper.replaceChildren();
+  g.forEach((p, i) => {
+    const r = L.rects[i], el = document.createElement('div');
+    el.className = 'edit' + (r.border ? ' card' : '') + (i === ed.sel ? ' sel' : '');
+    el.dataset.i = i; el.setAttribute('aria-label', 'Ảnh ' + (pages.indexOf(p) + 1));
+    const c = document.createElement('canvas'), src = ed.can.get(p.id) || p.thumb;
+    c.width = src.width || 1; c.height = src.height || 1; if (src.width) c.getContext('2d').drawImage(src, 0, 0);
+    const hd = document.createElement('i'); hd.className = 'rs'; hd.dataset.rs = '1';
+    el.append(c, hd); paper.appendChild(el); edPlace(el, r);
+  });
+  edInfo();
+}
+function edPlace(el, r) {
+  const k = ed.k;
+  el.style.left = r.x * k + 'px'; el.style.top = r.y * k + 'px'; el.style.width = r.dw * k + 'px'; el.style.height = r.dh * k + 'px';
+}
+function edInfo() {
+  const p = ed.g[ed.sel], r = ed.L.rects[ed.sel];
+  $('edInfo').textContent = 'Ảnh ' + (pages.indexOf(p) + 1) + ': ' + (r.dw * MM).toFixed(1).replace('.', ',') + ' × ' + (r.dh * MM).toFixed(1).replace('.', ',') + ' mm';
+  $('edReal').hidden = p.kind !== 'card';
+  const ov = ed.L.rects.some((q, j) => j !== ed.sel && q.x < r.x + r.dw - 1 && r.x < q.x + q.dw - 1 && q.y < r.y + r.dh - 1 && r.y < q.y + q.dh - 1);
+  if (ov) $('edInfo').textContent += ' · đang chồng lên ảnh khác';
+}
+function edSet(i, r) {
+  const p = ed.g[i], L = ed.L;
+  p.place = { sig: ed.g.map(q => q.id).join(','), pw: L.pw, x: r.x, y: r.y, dw: r.dw };
+  L.rects[i] = Object.assign({}, L.rects[i], { x: r.x, y: r.y, dw: r.dw, dh: r.dh });
+}
+$('edPaper').addEventListener('pointerdown', e => {
+  if (!ed) return;
+  const el = e.target.closest('.edit'); if (!el) return;
+  const i = +el.dataset.i;
+  if (i !== ed.sel) { ed.sel = i; $('edPaper').querySelectorAll('.edit').forEach(n => n.classList.toggle('sel', +n.dataset.i === i)); edInfo(); }
+  const r = ed.L.rects[i];
+  ed.drag = { i, el, mode: e.target.dataset.rs ? 'size' : 'move', x: e.clientX, y: e.clientY, r: Object.assign({}, r) };
+  try { $('edPaper').setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+$('edPaper').addEventListener('pointermove', e => {
+  if (!ed || !ed.drag) return;
+  const d = ed.drag, L = ed.L, dx = (e.clientX - d.x) / ed.k, dy = (e.clientY - d.y) / ed.k, r = Object.assign({}, d.r);
+  if (d.mode === 'move') {
+    r.x = clamp(d.r.x + dx, 0, Math.max(0, L.pw - r.dw)); r.y = clamp(d.r.y + dy, 0, Math.max(0, L.ph - r.dh));
+    if (Math.abs(r.x + r.dw / 2 - L.pw / 2) < 6) r.x = L.pw / 2 - r.dw / 2;   // snap to the centre line
+  } else {
+    const ratio = d.r.dh / d.r.dw;
+    let w = d.r.dw + Math.max(dx, dy / ratio);
+    w = clamp(w, 40, Math.min(L.pw - d.r.x, (L.ph - d.r.y) / ratio));
+    r.dw = w; r.dh = w * ratio;
+  }
+  edSet(d.i, r); edPlace(d.el, r); edInfo();
+});
+const edEnd = () => { if (ed && ed.drag) { ed.drag = null; renderSheets(); } };
+$('edPaper').addEventListener('pointerup', edEnd);
+$('edPaper').addEventListener('pointercancel', edEnd);
+$('edDone').onclick = closeEditor;
+$('edAuto').onclick = () => { if (!ed) return; ed.g.forEach(p => { p.place = null; }); edRender(); renderSheets(); };
+$('edReal').onclick = () => {
+  if (!ed) return; const i = ed.sel, r = Object.assign({}, ed.L.rects[i]), cx = r.x + r.dw / 2, cy = r.y + r.dh / 2;
+  const land = r.dw >= r.dh; r.dw = land ? CARD_W : CARD_H; r.dh = land ? CARD_H : CARD_W;
+  r.x = clamp(cx - r.dw / 2, 0, ed.L.pw - r.dw); r.y = clamp(cy - r.dh / 2, 0, ed.L.ph - r.dh);
+  edSet(i, r); edRender(); renderSheets();
+};
+$('edFit').onclick = () => {
+  if (!ed) return; const i = ed.sel, r = Object.assign({}, ed.L.rects[i]), M = 34, ratio = r.dh / r.dw;
+  const w = Math.min(ed.L.pw - 2 * M, (ed.L.ph - 2 * M) / ratio);
+  r.dw = w; r.dh = w * ratio; r.x = (ed.L.pw - w) / 2; r.y = (ed.L.ph - r.dh) / 2;
+  edSet(i, r); edRender(); renderSheets();
+};
+$('edCrop').onclick = () => {
+  if (!ed) return; const p = ed.g[ed.sel]; closeEditor();
+  const i = pages.indexOf(p); if (i < 0) return;
+  state.cur = i; syncAll(); startCrop();
+  toast('Kéo khung để cắt rồi bấm Xong. Bấm lại vào tờ để sắp xếp tiếp.');
+  document.querySelector('.stagecol').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+document.addEventListener('keydown', e => { if (ed && e.key === 'Escape') closeEditor(); });
+window.addEventListener('resize', () => { if (ed) edRender(); });
+
 /* ---------- wiring ---------- */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-add]');
@@ -999,7 +1686,21 @@ $('cropCancel').onclick = () => endCrop(false);
 $('cropReset').onclick = () => { draft = { x: 0, y: 0, w: 1, h: 1 }; placeBox(); if (view && view.rc) updateDims(cur(), view.rc); };
 $('sizes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; state.size = b.dataset.s; syncControls(); });
 $('pdfBtn').onclick = exportPDF;
-$('jpgBtn').onclick = exportJPG;
+if (IS_IOS && !canShareFiles([new File(['x'], 'x.jpg', { type: 'image/jpeg' })])) {
+  $('note').textContent = 'Trang đang mở ở nơi không lưu thẳng vào Ảnh được. Hãy mở bằng Safari (link GitHub của bạn) để lưu ảnh vào thư viện Ảnh.';
+}
+$('printBtn').onclick = printSheets;
+if (typeof window.print !== 'function') $('printBtn').hidden = true;
+$('layouts').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; state.layout = b.dataset.l; syncControls(); });
+$('kinds').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'), p = cur(); if (!b || !p || p.kind === b.dataset.k) return;
+  p.kind = b.dataset.k; p.join = null;
+  if (p.kind === 'card' && (p.filter === 'doc' || p.filter === 'bw')) p.filter = 'color';
+  if (p.kind === 'doc' && p.filter === 'color') p.filter = 'doc';
+  syncControls(); renderStrip(); setControls(); refresh();
+});
+$('joinPrev').addEventListener('change', e => { const p = cur(); if (!p) return; p.join = e.target.checked; syncControls(); });
+$('imgBtn').onclick = saveImages;
 
 const cmp = $('compare');
 const holdOn = () => { if (showOrig || !cur()) return; showOrig = true; schedule(); };
@@ -1017,7 +1718,13 @@ window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() =
 (async () => {
   const s = await ingest(makeSample(), { sample: true, crop: { x: 0.14, y: 0.105, w: 0.72, h: 0.79 } });
   try { await straighten(s); } catch (e) {}
-  pages.push(s); state.cur = 0;
+  pages.push(s);
+  for (const side of ['front', 'back']) {
+    const c = await ingest(makeSampleCard(side), { sample: true });
+    try { await straighten(c); } catch (e) {}
+    pages.push(c);
+  }
+  state.cur = 0;
   syncAll();
 })();
 setControls();
