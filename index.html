@@ -180,9 +180,9 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 #toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline;padding:4px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}.btn:active:not(:disabled){transform:none}}
 /* ---------- Khách hàng CIF ---------- */
-:root{--warn-bg:#FBF0D3;--bad-bg:#FADCDC;--ok-bg:#DFF1E3}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--warn-bg:#3A2F12;--bad-bg:#45191E;--ok-bg:#16331E}}
-:root[data-theme="dark"]{--warn-bg:#3A2F12;--bad-bg:#45191E;--ok-bg:#16331E}
+:root{--warn-bg:#FBF0D3;--bad-bg:#FADCDC;--ok-bg:#DFF1E3;--warn-line:#C38A1E;--ok-line:#3B8A55}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--warn-bg:#3A2F12;--bad-bg:#45191E;--ok-bg:#16331E;--warn-line:#D9A441;--ok-line:#5FB37C}}
+:root[data-theme="dark"]{--warn-bg:#3A2F12;--bad-bg:#45191E;--ok-bg:#16331E;--warn-line:#D9A441;--ok-line:#5FB37C}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--soft);border-radius:12px}
 .tabs button{min-height:42px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:600;font-size:14.5px;color:var(--muted);cursor:pointer;touch-action:manipulation}
 .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
@@ -228,6 +228,64 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .lockcard{max-width:420px;width:100%;margin:0 auto}
 .lockcard .err{font-size:13px;color:var(--danger)}
 .lockcard .err:empty{display:none}
+
+/* biểu mẫu: khối bắt buộc */
+.reqbox{border:2px solid var(--accent);border-radius:12px;padding:6px 12px 14px;margin:0;min-width:0}
+.reqbox legend{padding:0 6px;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.fld.req>label:first-child{color:var(--ink);font-weight:650}
+.fld.req .star{color:var(--danger);font-weight:700}
+.fld.req.missing input:not([type=checkbox]),.fld.req.missing select{background:var(--warn-bg);border-color:var(--warn-line)}
+.fld.req.ok input:not([type=checkbox]),.fld.req.ok select{border-color:var(--ok-line)}
+.fld.req.bad input:not([type=checkbox]),.fld.req.bad select{border-color:var(--danger);background:var(--bad-bg)}
+.reqcount{font-size:13px;font-weight:650;padding:3px 10px;border-radius:999px;background:var(--warn-bg);white-space:nowrap}
+.reqcount.done{background:var(--ok-bg)}
+.reqcount:empty{display:none}
+.src{display:inline-block;font-size:11px;font-weight:650;line-height:16px;padding:0 6px;border-radius:5px;margin-left:4px;background:var(--ok-bg);color:var(--ink);vertical-align:1px}
+.src.look{background:var(--warn-bg);outline:1px solid var(--warn-line);outline-offset:-1px}
+.src:empty{display:none}
+.nhint{font-size:12.5px;color:var(--danger);font-weight:600}
+.chk.small{min-height:34px;font-size:13.5px;font-weight:500}
+.optbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.optbox summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.optbox[open] summary{margin-bottom:10px}
+.formbusy{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* điện thoại: các ô ngắn đứng đôi để khung bắt buộc gọn trong một màn hình */
+@media (max-width:560px){.reqbox .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reqbox .fld:not(.half){grid-column:1/-1}}
+.reqbox .fld.half input,.reqbox .fld.half select{padding-left:9px;padding-right:9px}
+.notes .wmsg{font-size:13px;padding:6px 9px}
+.wmsg.info{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.formbusy .linkbtn{margin-left:auto;padding:8px 4px;min-height:36px;flex:none}
+/* Safari iPhone: ô ngày có độ rộng tự nhiên, tràn khỏi cột nếu không bỏ kiểu mặc định */
+.fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}
+.fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+/* tìm xã/phường theo tên trên thẻ */
+.lab2{font-weight:500;color:var(--muted);font-size:12px}
+.wsum{font-size:13px;line-height:1.4;color:var(--muted)}
+.wsum:empty{display:none}
+.wsum.ok{color:var(--ink)}
+.wsum.ok b{color:var(--accent)}
+.wlist{display:block;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:330px;background:var(--surface);-webkit-overflow-scrolling:touch}
+.witem{display:block;flex:none;text-align:left;width:100%;padding:9px 11px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14.5px;line-height:1.35;min-height:46px;cursor:pointer;border-radius:0}
+.witem:last-child{border-bottom:0}
+.witem b{font-weight:650}
+.witem small{color:var(--muted);font-size:12.5px}
+.witem .to{display:block;font-size:13px;color:var(--accent);font-weight:600;margin-top:2px}
+.witem:hover,.witem:focus-visible,.witem.on{background:var(--soft);outline:none}
+.addrrow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.fulladdr{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.fulladdr b{color:var(--ink);font-weight:600}
+/* kết quả nhận diện: ô nào chưa đọc được thì báo để nhập tay */
+.recog{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:var(--ok-bg);font-size:14px;line-height:1.4}
+.recog.need{background:var(--warn-bg);outline:1px solid var(--warn-line);outline-offset:-1px}
+.recog .rl{font-weight:650}
+.recog .chips{display:flex;flex-wrap:wrap;gap:6px}
+.recog .rchip{font:inherit;font-size:13.5px;font-weight:600;min-height:36px;padding:4px 11px;border-radius:999px;border:1px solid var(--warn-line);background:var(--surface);color:var(--ink);cursor:pointer}
+.recog .rchip.look{border-style:dashed}
+.recog .rchip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 </style>
 
 </head>
@@ -395,33 +453,48 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
           <button class="btn" id="fromManual">Nhập tay</button>
         </div>
         <input type="file" id="cifFiles" accept="image/*" multiple hidden>
-        <p class="hint">Đưa vào cùng lúc mặt trước CCCD (có mã QR), mặt sau và ảnh tin nhắn 1414, theo thứ tự bất kỳ. Ứng dụng tự nhận ra từng ảnh.</p>
+        <p class="hint">Đưa vào cùng lúc mặt trước CCCD, mặt sau và ảnh tin nhắn 1414, theo thứ tự bất kỳ. Ứng dụng đọc mã QR và chữ in trên thẻ, rồi đối chiếu với nhau.</p>
         <div class="cifbusy" id="cifBusy" aria-live="polite"></div>
+        <p class="hint" id="ocrState"></p>
       </div>
 
       <div class="panel" id="cifForm" hidden>
-        <h2 id="formTitle">Khách hàng mới</h2>
+        <div class="kv"><h2 id="formTitle">Khách hàng mới</h2><span class="reqcount" id="reqCount"></span></div>
+        <div class="formbusy" id="formBusy" hidden><span class="spin" aria-hidden="true"></span><span id="formBusyText"></span><button class="linkbtn" id="stopRead" type="button">Dừng đọc</button></div>
+        <div class="recog" id="recog" aria-live="polite" hidden></div>
         <div class="warns" id="fWarn"></div>
-        <div class="fgrid">
-          <div class="fld full"><label for="f_name">Họ và tên*</label><input id="f_name" autocomplete="off" maxlength="50"><div class="err"></div></div>
-          <div class="fld"><label for="f_dob">Ngày sinh*</label><input id="f_dob" type="date"><div class="err"></div></div>
-          <div class="fld"><label for="f_gender">Giới tính*</label><select id="f_gender"><option value="">Chọn</option><option>Nam</option><option>Nữ</option></select><div class="err"></div></div>
-          <div class="fld"><label for="f_id">Số CCCD*</label><input id="f_id" inputmode="numeric" autocomplete="off" maxlength="12"><div class="err"></div></div>
-          <div class="fld"><label for="f_oldid">Số CMND cũ</label><input id="f_oldid" inputmode="numeric" autocomplete="off" maxlength="12"><div class="err"></div></div>
-          <div class="fld"><label for="f_issue">Ngày cấp*</label><input id="f_issue" type="date"><div class="err"></div></div>
-          <div class="fld"><label for="f_place">Nơi cấp*</label><select id="f_place"><option value="318">Cục CSQLHC về TTXH (CCCD gắn chip)</option><option value="004">Bộ Công An (thẻ căn cước từ 01/7/2024)</option><option value="352">Cục CSĐKQLCT và DLQG về DC (CCCD mã vạch)</option></select><div class="err"></div></div>
-          <div class="fld"><label for="f_expiry">Ngày hết hạn*</label><input id="f_expiry" type="date"><div class="err"></div></div>
-          <div class="fld chkfld"><label class="chk"><input type="checkbox" id="f_noexp">Không thời hạn (thẻ cấp sau 58 tuổi)</label></div>
-          <div class="fld"><label for="f_phone">Điện thoại di động*</label><input id="f_phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11"><div class="err"></div></div>
-          <div class="fld"><label for="f_job">Nghề nghiệp*</label><select id="f_job"></select><div class="err"></div></div>
-          <div class="fld full"><label for="f_card">Địa chỉ trên thẻ</label><input id="f_card" readonly></div>
-          <div class="fld"><label for="f_prov">Tỉnh/TP (mới)*</label><select id="f_prov"></select><div class="err"></div></div>
-          <div class="fld"><label for="f_ward">Phường/xã (mới)*</label><select id="f_ward"></select><div class="err"></div></div>
-          <div class="fld full"><label for="f_addr1">Địa chỉ 1* (thôn, xóm, số nhà, đường)</label><input id="f_addr1" maxlength="35" autocomplete="off"><div class="count" id="c_addr1"></div><div class="err"></div></div>
-          <div class="fld full"><label for="f_addr2">Địa chỉ 2 (phần còn lại nếu quá 35 ký tự)</label><input id="f_addr2" maxlength="35" autocomplete="off"><div class="err"></div></div>
-          <div class="fld full"><label for="f_email">Email</label><input id="f_email" type="email" maxlength="35" autocomplete="off"><div class="err"></div></div>
-          <div class="fld full"><label for="f_sms">Tin nhắn 1414 (dán vào nếu không có ảnh)</label><textarea id="f_sms" placeholder="Thue bao: 09…, da xac thuc …"></textarea></div>
-        </div>
+
+        <fieldset class="reqbox">
+          <legend>Thông tin bắt buộc</legend>
+          <div class="fgrid">
+            <div class="fld req full"><label for="f_name">Họ và tên khách hàng<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_name"></span></label><input id="f_name" aria-required="true" autocomplete="off" autocapitalize="words" maxlength="50" placeholder="Ví dụ: Nguyễn Thị Trang"><div class="nhint" id="nameHint" hidden>Tên khách hàng phải có dấu, viết đúng như trên thẻ.</div><label class="chk small" id="nameOkRow" hidden><input type="checkbox" id="f_nameok">Tên thật sự không có dấu (đã đối chiếu thẻ)</label><div class="err"></div></div>
+            <div class="fld req half"><label for="f_dob">Ngày sinh<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_dob"></span></label><input id="f_dob" aria-required="true" type="date"><div class="err"></div></div>
+            <div class="fld req half"><label for="f_gender">Giới tính<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_gender"></span></label><select id="f_gender" aria-required="true"><option value="">Chọn</option><option>Nam</option><option>Nữ</option></select><div class="err"></div></div>
+            <div class="fld req half"><label for="f_id">Số CCCD<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_id"></span></label><input id="f_id" aria-required="true" inputmode="numeric" autocomplete="off" maxlength="12"><div class="err"></div></div>
+            <div class="fld req half"><label for="f_phone">Điện thoại<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_phone"></span></label><input id="f_phone" aria-required="true" type="tel" inputmode="numeric" autocomplete="off" maxlength="11"><div class="err"></div></div>
+            <div class="fld req half"><label for="f_issue">Ngày cấp<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_issue"></span></label><input id="f_issue" aria-required="true" type="date"><div class="err"></div></div>
+            <div class="fld req half"><label for="f_expiry">Hết hạn<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_expiry"></span></label><input id="f_expiry" aria-required="true" type="date"><label class="chk small"><input type="checkbox" id="f_noexp">Không thời hạn</label><div class="err"></div></div>
+            <div class="fld req full"><label for="f_place">Nơi cấp<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_place"></span></label><select id="f_place" aria-required="true"><option value="318">Cục CSQLHC về TTXH (CCCD gắn chip)</option><option value="004">Bộ Công An (thẻ căn cước từ 01/7/2024)</option><option value="352">Cục CSĐKQLCT và DLQG về DC (CCCD mã vạch)</option></select><div class="err"></div></div>
+            <div class="fld full wq"><label for="f_wardq">Xã/phường ghi trên thẻ <span class="lab2">gõ tên xã cũ, tự ra xã mới</span></label><input id="f_wardq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ví dụ: Thanh Nho, hoặc dán cả địa chỉ trên thẻ" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wardList"><div class="wsum" id="wardSum" aria-live="polite"></div><div class="wlist" id="wardList" role="listbox" aria-label="Xã/phường tìm thấy" hidden></div></div>
+            <div class="fld req"><label for="f_prov">Tỉnh/TP (mới)<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_prov"></span></label><select id="f_prov" aria-required="true"></select><div class="err"></div></div>
+            <div class="fld req"><label for="f_ward">Phường/xã (mới)<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_ward"></span></label><select id="f_ward" aria-required="true"></select><div class="err"></div></div>
+            <div class="fld req full"><label for="f_addr1">Địa chỉ 1: thôn, xóm, số nhà, đường<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_addr1"></span></label><input id="f_addr1" aria-required="true" maxlength="35" autocomplete="off"><div class="addrrow"><div class="fulladdr" id="fullAddr"></div><div class="count" id="c_addr1"></div></div><div class="err"></div></div>
+            <div class="fld req full"><label for="f_job">Nghề nghiệp<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_job"></span></label><select id="f_job" aria-required="true"></select><div class="err"></div></div>
+          </div>
+        </fieldset>
+        <div class="warns notes" id="fNotes"></div>
+
+        <details class="optbox" id="optBox">
+          <summary>Thông tin thêm (không bắt buộc)</summary>
+          <div class="fgrid">
+            <div class="fld full"><label for="f_card">Địa chỉ trên thẻ</label><input id="f_card" readonly></div>
+            <div class="fld"><label for="f_oldid">Số CMND cũ</label><input id="f_oldid" inputmode="numeric" autocomplete="off" maxlength="12"><div class="err"></div></div>
+            <div class="fld"><label for="f_email">Email</label><input id="f_email" type="email" maxlength="35" autocomplete="off"><div class="err"></div></div>
+            <div class="fld full"><label for="f_addr2">Địa chỉ 2 (phần còn lại nếu Địa chỉ 1 quá 35 ký tự)</label><input id="f_addr2" maxlength="35" autocomplete="off"><div class="err"></div></div>
+            <div class="fld full"><label for="f_sms">Tin nhắn 1414 (dán vào nếu không có ảnh)</label><textarea id="f_sms" placeholder="Thue bao: 09…, da xac thuc …"></textarea></div>
+          </div>
+        </details>
+
         <div class="btnrow">
           <button class="btn primary" id="fSave">Lưu khách hàng</button>
           <button class="btn" id="fSmsImg">Đọc ảnh tin nhắn</button>
@@ -1122,7 +1195,7 @@ function rotateSmall(c, deg) {
   return { canvas: out, crop: { x: (1 - s) / 2, y: (1 - s) / 2, w: s, h: s } };
 }
 function autoFix(rc) {
-  let work = rc, crop = { x: 0, y: 0, w: 1, h: 1 }, kind = null, angle = 0, card = false;
+  let work = rc, crop = { x: 0, y: 0, w: 1, h: 1 }, kind = null, angle = 0, card = false, turned = false;
   const sd = smallData(rc, 480), q = detectQuad(sd.data, sd.w, sd.h);
   if (q) {
     const cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, k = 0.99;
@@ -1135,12 +1208,12 @@ function autoFix(rc) {
     out.getContext('2d').putImageData(new ImageData(warpData(src.data, rc.width, rc.height, P, ow, oh), ow, oh), 0, 0);
     work = out; kind = 'warp';
     const ar = Math.max(ow, oh) / Math.min(ow, oh); card = ar > 1.45 && ar < 1.78;   // CCCD is 1.59 : 1; an A4 page is 1.41 : 1
-    if (card && oh > ow) work = rotated(out, 3);   // a card held upright in a portrait photo: turn it landscape
+    if (card && oh > ow) { work = rotated(out, 3); turned = true; }   // a card held upright in a portrait photo: turn it landscape
   }
   else {
     /* No outline found, but the photo itself has card proportions: the card fills the frame. */
     const ar = Math.max(rc.width, rc.height) / Math.min(rc.width, rc.height);
-    if (ar >= 1.5 && ar <= 1.68) { card = true; kind = 'frame'; if (rc.height > rc.width) work = rotated(rc, 3); }
+    if (ar >= 1.5 && ar <= 1.68) { card = true; kind = 'frame'; if (rc.height > rc.width) { work = rotated(rc, 3); turned = true; } }
   }
   const s2 = card ? null : smallData(work, 800), sk = s2 ? estimateSkew(s2.data, s2.w, s2.h) : null;
   if (sk) {
@@ -1148,7 +1221,7 @@ function autoFix(rc) {
     const ok = kind === 'warp' ? (a >= 0.6 && a <= 5 && sk.conf > 1.1) : (a >= 0.4 && sk.conf > 1.15);
     if (ok) { const r = rotateSmall(work, sk.angle); work = r.canvas; crop = r.crop; angle = sk.angle; kind = kind ? 'warp+skew' : 'skew'; }
   }
-  return kind ? { canvas: work, crop, kind, angle, card } : null;
+  return kind ? { canvas: work, crop, kind, angle, card, turned } : null;
 }
 async function straighten(p) {
   const rc = rotated(await decode(p.blob), p.rot), res = autoFix(rc);
@@ -1865,6 +1938,7 @@ window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() =
 window.ScanBridge = {
   count: () => pages.filter(p => !p.sample).length,
   canvases: async () => { const out = []; for (const p of pages) { if (p.sample) continue; try { out.push(rotated(await decode(p.blob), p.rot)); } catch (e) {} } return out; },
+  normalize: c => { try { const r = autoFix(c); return r && r.card ? { canvas: r.canvas, turned: !!r.turned } : null; } catch (e) { return null; } },
   deliverFiles, toast
 };
 setControls();
@@ -12026,7 +12100,8 @@ function lev(a, b) {
 }
 
 /* ---------- ngày tháng ---------- */
-const isoOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
+const isoOk = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return false; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return t.getUTCFullYear() === +m[1] && t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3]; };
+const today = () => { const d = new Date(), z = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function fromDMY(s) { const m = String(s || '').match(/^(\d{2})(\d{2})(\d{4})$/); if (!m) return ''; const iso = `${m[3]}-${m[2]}-${m[1]}`; return isoOk(iso) ? iso : ''; }
 const ymd = iso => (iso || '').replace(/-/g, '');
 const dmy = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
@@ -12079,27 +12154,50 @@ function index() {
   IDX = { oldP, newP, nps };
   return IDX;
 }
-function look(map, text) { const out = []; for (const k of keys(text)) for (const v of (map.get(k) || [])) if (!out.includes(v)) out.push(v); return out; }
-function resolveAddress(addr) {
+function look(map, text, fuzzy) {
+  const out = [], ks = keys(text);
+  for (const k of ks) for (const v of (map.get(k) || [])) if (!out.includes(v)) out.push(v);
+  if (out.length || !fuzzy) return out;
+  let bestD = 9;
+  for (const k of ks) {
+    if (k.length < 6) continue;
+    const lim = k.length >= 10 ? 2 : 1;
+    for (const [mk, vs] of map) {
+      if (Math.abs(mk.length - k.length) > lim) continue;
+      const d = lev(mk, k); if (d > lim || d > bestD) continue;
+      if (d < bestD) { bestD = d; out.length = 0; }
+      for (const v of vs) if (!out.includes(v)) out.push(v);
+    }
+  }
+  return out;
+}
+function lookTail(map, text) {   // "xâthanhnho" kết thúc bằng "thanhnho": tiền tố loại đơn vị bị đọc sai
+  const t = slug(text); let best = [], bl = 0;
+  for (const [k, vs] of map) if (k.length >= 5 && k.length > bl && t.length > k.length && t.endsWith(k)) { best = vs; bl = k.length; }
+  return best;
+}
+function resolveAddress(addr, fuzzy) {
   const t = String(addr || '').split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
   const res = { codes: [], detail: '', oldWard: '', np: null, how: 'none' };
   if (!t.length) return res;
   const I = index(), last = t[t.length - 1];
-  const PO = look(I.oldP, last), PN = look(I.newP, last);
-  const fin = (codes, rest, oldName, how) => ({ codes, detail: rest.join(', '), oldWard: oldName, np: Math.floor(codes[0] / 1000), how });
+  const PO = look(I.oldP, last, fuzzy), PN = look(I.newP, last, fuzzy);
+  const fin = (codes, rest, oldName, how) => ({ codes, detail: rest.join(', '), admin: t.slice(rest.length).join(', '), oldWard: oldName, np: Math.floor(codes[0] / 1000), how });
   if (PO.length && t.length >= 3) {
-    for (const P of PO) for (const D of look(P.dist, t[t.length - 2])) {
-      const Ws = look(D.ward, t[t.length - 3]);
+    for (const P of PO) for (const D of look(P.dist, t[t.length - 2], fuzzy)) {
+      let Ws = look(D.ward, t[t.length - 3], fuzzy);
+      if (!Ws.length && fuzzy) Ws = lookTail(D.ward, t[t.length - 3]);
       if (Ws.length) return fin(Ws[0].m, t.slice(0, -3), Ws[0].name + ', ' + D.name, 'old');
     }
   }
   if (PN.length && t.length >= 2) {
-    for (const N of PN) { const js = look(N.ward, t[t.length - 2]); if (js.length) return fin([N.i * 1000 + js[0]], t.slice(0, -2), '', 'new'); }
+    for (const N of PN) { const js = look(N.ward, t[t.length - 2], fuzzy); if (js.length) return fin([N.i * 1000 + js[0]], t.slice(0, -2), '', 'new'); }
   }
   if (PO.length) {
     for (const pos of [t.length - 2, t.length - 3]) {
       if (pos < 0) continue;
       for (const P of PO) {
+        if (pos === t.length - 2 && t.length >= 3 && look(P.dist, t[pos]).length) continue;   // đây là tên huyện, không phải xã
         const Ws = look(P.ward, t[pos]);
         if (Ws.length === 1) return fin(Ws[0].m, t.slice(0, pos), Ws[0].name + ', ' + Ws[0].dist, 'old-nodist');
         if (Ws.length > 1) return fin([...new Set(Ws.flatMap(w => w.m))], t.slice(0, pos), Ws[0].name, 'ambiguous');
@@ -12109,6 +12207,59 @@ function resolveAddress(addr) {
   res.np = PN.length ? PN[0].i : (PO.length ? PO[0].np : null);
   res.detail = t.slice(0, -1).join(', ');
   return res;
+}
+/* Tìm xã/phường theo tên ghi trên thẻ: không cần dấu, không cần chữ "xã"; thêm ", tên huyện/tỉnh" để lọc khi trùng tên. */
+let WITEMS = null;
+const shortAdm = s => String(s || '').replace(/^Huyện /, 'H. ').replace(/^Thị xã /, 'TX. ').replace(/^Thành phố /, 'TP. ').replace(/^Quận /, 'Q. ').replace(/^Tỉnh /, '');
+function wardItems() {
+  if (WITEMS) return WITEMS;
+  const out = [];
+  VN.op.forEach(p => {
+    const pk = [...keys(p[0]), ...p[1]];
+    p[2].forEach(d => {
+      const ctx = [...pk, ...keys(d[0]), ...d[1]].join(' ');
+      d[2].forEach(w => out.push({ old: true, name: w[0], dist: d[0], prov: p[0], ks: [...new Set([...keys(w[0]), ...w[1]])], codes: w[2], ctx }));
+    });
+  });
+  VN.nw.forEach((ws, i) => { const ctx = keys(VN.np[i]).join(' '); ws.forEach((w, jj) => out.push({ old: false, name: w, prov: VN.np[i], ks: keys(w), codes: [i * 1000 + jj], ctx })); });
+  return WITEMS = out;
+}
+function searchWards(text) {
+  const parts = String(text || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return [];
+  const q = slug(stripType(parts[0])); if (q.length < 2 && !/^\d+$/.test(q)) return [];   // "Phường 9", "P.1"
+  const narrow = parts.slice(1).map(s => slug(stripType(s))).filter(Boolean);
+  /* gõ có dấu thì xã đúng dấu lên trước; tỉnh hay gặp trong danh sách khách lên trước */
+  const acc = s => tone(stripType(s)).toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim(), qa = hasMarks(parts[0]) ? acc(parts[0]) : '';
+  const freq = {}; S.customers.forEach(c => { if (c.np != null) freq[c.np] = (freq[c.np] || 0) + 1; });
+  const res = [], seen = new Set();
+  for (const it of wardItems()) {
+    let sc = 0, hit = '';
+    for (const k of it.ks) { const s = k === q ? 3 : /^\d+$/.test(q) ? 0 : k.startsWith(q) ? 2 : q.length >= 4 && k.includes(q) ? 1 : 0; if (s > sc) { sc = s; hit = k; } }
+    if (!sc || (narrow.length && !narrow.every(n => it.ctx.includes(n)))) continue;
+    const id = it.name + '|' + (it.dist || '') + '|' + it.prov + '|' + it.old; if (seen.has(id)) continue; seen.add(id);
+    res.push({ it, sc, alias: !keys(it.name).includes(hit) ? hit : '', acc: qa && acc(it.name).startsWith(qa) ? (acc(it.name) === qa ? 2 : 1) : 0, home: freq[Math.floor(it.codes[0] / 1000)] || 0 });
+  }
+  res.sort((a, b) => b.sc - a.sc || b.acc - a.acc || b.home - a.home || b.it.old - a.it.old || a.it.name.localeCompare(b.it.name, 'vi'));
+  return res;
+}
+const target = r => r.it.codes.join(',');
+/* Địa chỉ đọc từ chữ in: dòng xuống có thể rơi giữa tên xã, và có thể dính chữ rác ở cuối.
+   Thử các cách nối dòng, bỏ dần phần cuối, rồi mới thử khớp gần đúng. */
+function resolveParts(parts) {
+  parts = (parts || []).filter(Boolean); if (!parts.length) return { r: resolveAddress(''), text: '' };
+  const joins = [];
+  for (let n = parts.length; n >= 1; n--) {
+    const p = parts.slice(0, n), combos = 1 << (p.length - 1);
+    for (let m = 0; m < combos; m++) joins.push(p.reduce((acc, x, i) => i ? acc + ((m >> (i - 1)) & 1 ? ' ' : ', ') + x : x, ''));
+  }
+  for (const fuzzy of [false, true]) for (const text of joins) {
+    for (const t of [text, text.split(/\s*,\s*/).slice(0, -1).join(', ')]) {
+      if (!t) continue;
+      const r = resolveAddress(t, fuzzy); if (r.codes.length && r.how !== 'ambiguous') return { r, text: t, fuzzy };
+    }
+  }
+  return { r: resolveAddress(parts.join(', ')), text: parts.join(', ') };
 }
 function splitAddr(s) {
   s = String(s || '').replace(/\s+/g, ' ').trim();
@@ -12135,44 +12286,152 @@ function parseQR(s) {
   out.dob = ds[0] || ''; out.issue = ds[1] || ''; if (ds[2] && ds[2] > out.issue) out.expiry = ds[2];
   return out;
 }
-function qrFrom(canvas) {
-  if (typeof jsQR !== 'function') return null;
-  const W = canvas.width, H = canvas.height;
-  const regions = [[0, 0, 1, 1], [0.5, 0, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.25, 0, 0.5, 0.5], [0.25, 0.25, 0.5, 0.5], [0.25, 0.5, 0.5, 0.5], [0.5, 0.25, 0.5, 0.5], [0, 0.25, 0.5, 0.5]];
-  for (const [rx, ry, rw, rh] of regions) {
-    const sw = Math.max(1, Math.round(W * rw)), sh = Math.max(1, Math.round(H * rh));
-    const target = rw === 1 ? Math.min(1600, Math.max(sw, sh)) : Math.min(1400, Math.max(sw, sh) * 2);
-    const k = target / Math.max(sw, sh), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
-    const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
-    x.drawImage(canvas, Math.round(rx * W), Math.round(ry * H), sw, sh, 0, 0, c.width, c.height);
-    let r = null; try { r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' }); } catch (e) {}
-    if (r) { const p = parseQR(decodeQRText(r)); if (p) return p; }
+/* Mã QR trên CCCD nhỏ (khoảng 1/7 bề ngang thẻ) và nằm trên nền hoa văn, nên đọc cả ảnh thường không ra.
+   Cách làm: chấm điểm từng ô ảnh theo "giống mã QR" (tương phản mạnh, nhiều cạnh, đen trắng cân bằng),
+   lấy vài vùng điểm cao nhất, cắt sát, phóng to và làm nét rồi mới đọc. */
+function qrRead(px, w, h, inv) {
+  let r = null; try { r = jsQR(px, w, h, { inversionAttempts: inv || 'attemptBoth' }); } catch (e) {}
+  const data = r ? parseQR(decodeQRText(r)) : null; if (!data) return null;
+  /* Mã QR in thẳng chiều với chữ trên thẻ: hướng cạnh trên của mã cho biết phải xoay ảnh bao nhiêu độ để đọc chữ. */
+  const L = r.location, a = Math.atan2(L.topRightCorner.y - L.topLeftCorner.y, L.topRightCorner.x - L.topLeftCorner.x) * 180 / Math.PI;
+  return { data, rot: ((360 - Math.round(a / 90) * 90) % 360 + 360) % 360 };
+}
+function adaptBin(d, w, h, C) {
+  const g = new Float32Array(w * h); for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; } }
+  const r = Math.max(4, Math.round(Math.min(w, h) / 24)), out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+      const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0));
+      const v = g[y * w + x] < m - C ? 0 : 255, o = (y * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255;
+    }
   }
+  return out;
+}
+function qrCandidates(canvas) {
+  const W = canvas.width, H = canvas.height, k = 800 / Math.min(W, H), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const x2 = cv.getContext('2d', { willReadFrequently: true }); x2.imageSmoothingQuality = 'high'; x2.drawImage(canvas, 0, 0, w, h);
+  const d = x2.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  const c = 16, cw = Math.floor(w / c), ch = Math.floor(h / c), S = new Float32Array(cw * ch);
+  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+    let mn = 255, mx = 0, e = 0;
+    for (let y = cy * c; y < cy * c + c; y++) { const row = y * w; for (let x = cx * c; x < cx * c + c; x++) { const v = g[row + x]; if (v < mn) mn = v; if (v > mx) mx = v; if (x + 1 < w) e += Math.abs(v - g[row + x + 1]); if (y + 1 < h) e += Math.abs(v - g[row + w + x]); } }
+    const mid = (mn + mx) / 2; let dark = 0;
+    for (let y = cy * c; y < cy * c + c; y++) { const row = y * w; for (let x = cx * c; x < cx * c + c; x++) if (g[row + x] < mid) dark++; }
+    const p = dark / (c * c), con = (mx - mn) / 255;
+    S[cy * cw + cx] = con * con * (e / (c * c * 2)) / 60 * Math.sqrt(Math.max(0, 1 - Math.abs(p - 0.5) * 2));
+  }
+  const C1 = cw + 1, I = new Float64Array(C1 * (ch + 1));
+  for (let y = 0; y < ch; y++) { let s = 0; for (let x = 0; x < cw; x++) { s += S[y * cw + x]; I[(y + 1) * C1 + x + 1] = I[y * C1 + x + 1] + s; } }
+  const sum = (x0, y0, x1, y1) => I[y1 * C1 + x1] - I[y0 * C1 + x1] - I[y1 * C1 + x0] + I[y0 * C1 + x0];
+  const out = [];
+  for (const f of [0.14, 0.2, 0.27, 0.36]) {
+    const n = Math.max(3, Math.round(f * Math.min(cw, ch))), st = Math.max(1, Math.round(n / 4)), cand = [];
+    for (let y = 0; y + n <= ch; y += st) for (let x = 0; x + n <= cw; x += st) cand.push({ x, y, n, s: sum(x, y, x + n, y + n) / (n * n) });
+    cand.sort((a, b) => b.s - a.s);
+    const keep = [];
+    for (const q of cand) { if (keep.some(o => Math.abs(o.x - q.x) < n * 0.6 && Math.abs(o.y - q.y) < n * 0.6)) continue; keep.push(q); if (keep.length >= 4) break; }
+    keep.forEach(q => out.push({ x: q.x * c / k, y: q.y * c / k, ws: q.n * c / k, s: q.s }));
+  }
+  return out.sort((a, b) => b.s - a.s);
+}
+function qrWindow(canvas, x, y, ws) {
+  const W = canvas.width, H = canvas.height, pad = ws * 0.12;
+  const x0 = Math.max(0, x - pad), y0 = Math.max(0, y - pad), s = Math.min(ws + 2 * pad, W - x0, H - y0);
+  const out = Math.round(Math.max(320, Math.min(560, s * 2))), c = document.createElement('canvas'); c.width = c.height = out;
+  const cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(canvas, x0, y0, s, s, 0, 0, out, out);
+  const px = cx.getImageData(0, 0, out, out).data;
+  return qrRead(px, out, out, 'dontInvert') || qrRead(adaptBin(px, out, out, 7), out, out, 'dontInvert');
+}
+function qrWhole(canvas) {
+  if (typeof jsQR !== 'function') return null;
+  const W = canvas.width, H = canvas.height, k = Math.min(1, 1600 / Math.max(W, H));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, c.width, c.height);
+  return qrRead(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+}
+function qrFind(canvas) {
+  if (typeof jsQR !== 'function') return null;
+  const whole = qrWhole(canvas); if (whole) return whole;
+  for (const q of qrCandidates(canvas).slice(0, 10)) { const p = qrWindow(canvas, q.x, q.y, q.ws); if (p) return p; }
+  return null;
+}
+const qrFrom = c => { const r = qrFind(c); return r ? r.data : null; };
+function qrCardCorners(c) {
+  let n = null; try { const r = SB().normalize ? SB().normalize(c) : null; n = r && r.canvas; } catch (e) {}
+  if (!n) return null;
+  const W = n.width, H = n.height, s = Math.round(Math.min(W, H) * 0.62);
+  for (const [x, y] of [[W - s, 0], [0, H - s], [0, 0], [W - s, H - s]]) { const q = qrWindow(n, x, y, s); if (q) return q; }
   return null;
 }
 
-/* ---------- đọc chữ (tin nhắn, mặt sau) ---------- */
+/* ---------- đọc chữ: tiếng Việt cho chữ in trên thẻ, tiếng Anh cho tin nhắn và dòng mã mặt sau ---------- */
 const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-let tessP = null;
+const tess = {}; let tessLib = null;
+const LANG_PATH = { vie: 'https://tessdata.projectnaptha.com/4.0.0_fast' };
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load')); document.head.appendChild(s); }); }
-function getOCR() {
-  if (!tessP) tessP = (async () => { if (!window.Tesseract) await loadScript(TESS_SRC); return window.Tesseract.createWorker('eng'); })().catch(e => { tessP = null; throw e; });
-  return tessP;
+const tessState = {};          // lang -> 'loading' | 'ready'
+let ocrDownUntil = 0, ocrWhy = '';
+const withTimeout = (p, ms, msg) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error(msg)), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+let wasmOK = null;
+function canWasm() {   // bộ đọc chữ cần WebAssembly và Web Worker; khung xem bị chặn thì báo ngay, không chờ
+  if (wasmOK == null) { try { wasmOK = typeof Worker === 'function' && !!new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { wasmOK = false; } }
+  return wasmOK;
 }
-function prepOCR(src, rot180) {
-  const k = Math.min(1, 1800 / Math.max(src.width, src.height)), c = document.createElement('canvas');
-  c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
-  const x = c.getContext('2d', { willReadFrequently: true });
-  if (rot180) { x.translate(c.width, c.height); x.rotate(Math.PI); }
-  x.drawImage(src, 0, 0, c.width, c.height);
+function ocrDown(why) { ocrWhy = why; ocrDownUntil = Date.now() + 60000; }
+function getOCR(lang) {
+  lang = lang || 'eng';
+  if (tess[lang]) return tess[lang];
+  if (!canWasm()) { ocrWhy = 'blocked'; return Promise.reject(new Error('blocked')); }
+  if (Date.now() < ocrDownUntil) return Promise.reject(new Error(ocrWhy || 'down'));
+  tessState[lang] = 'loading';
+  const make = (async () => {
+    if (!tessLib) tessLib = (window.Tesseract ? Promise.resolve() : loadScript(TESS_SRC)).catch(e => { tessLib = null; throw e; });
+    await tessLib;
+    let w = null;
+    if (LANG_PATH[lang]) { try { w = await withTimeout(window.Tesseract.createWorker(lang, 1, { langPath: LANG_PATH[lang] }), 40000, 'load'); } catch (e) { w = null; } }
+    if (!w) w = await window.Tesseract.createWorker(lang);
+    /* tesseract.js mặc định coi ảnh là một khối chữ; thẻ và tin nhắn có nhiều cột, nhiều dòng nên để tự phân tích bố cục. */
+    try { await w.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {}
+    return w;
+  })();
+  tess[lang] = withTimeout(make, 60000, 'load').then(w => { tessState[lang] = 'ready'; return w; }, e => {
+    delete tess[lang]; delete tessState[lang]; make.then(w => w.terminate()).catch(() => {});
+    ocrDown(navigator.onLine === false ? 'offline' : 'load'); throw e;
+  });
+  return tess[lang];
+}
+function warmOCR() { if (canWasm()) ['eng', 'vie'].forEach(l => getOCR(l).catch(() => {})); }
+function prepOCR(src, rot, max, up) {
+  rot = rot || 0; max = max || 1800;
+  const k = Math.min(up ? 2.2 : 1, max / Math.max(src.width, src.height)), sw = Math.round(src.width * k), sh = Math.round(src.height * k);
+  const c = document.createElement('canvas'), swap = rot === 90 || rot === 270;
+  c.width = swap ? sh : sw; c.height = swap ? sw : sh;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
+  x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 180); x.drawImage(src, -sw / 2, -sh / 2, sw, sh); x.setTransform(1, 0, 0, 1, 0, 0);
   const img = x.getImageData(0, 0, c.width, c.height), d = img.data; let sum = 0;
   for (let i = 0; i < d.length; i += 4) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = g; sum += g; }
   if (sum / (d.length / 4) < 110) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i];   // tin nhắn chế độ tối
-  x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(img, 0, 0);
+  x.putImageData(img, 0, 0);
   return c;
 }
-async function ocr(canvas, rot180) { const w = await getOCR(); const r = await w.recognize(prepOCR(canvas, rot180)); return (r && r.data && r.data.text) || ''; }
+async function ocr(canvas, rot, lang, max, up) {
+  const w = await getOCR(lang);
+  let r;
+  try { r = await withTimeout(w.recognize(prepOCR(canvas, rot, max, up), {}, { text: true, blocks: false, hocr: false, tsv: false }), 45000, 'slow'); }
+  catch (e) {   // bộ đọc bị treo: bỏ, lần sau tạo lại
+    if (tess[lang]) { const p = tess[lang]; delete tess[lang]; delete tessState[lang]; p.then(x => x.terminate()).catch(() => {}); }
+    if (e && e.message === 'slow') ocrDown('slow');
+    throw e;
+  }
+  return ((r && r.data && r.data.text) || '').normalize('NFC');
+}
 function parseSMS(text) {
   const T = unmark(text).toUpperCase();
   const out = { phones: [], name: '', dob: '', id: '', isSMS: /THUE\s*BA[O0]|TTTB|XAC\s*THUC/.test(T) };
@@ -12191,15 +12450,112 @@ function parseSMS(text) {
 function mrzCheck(s) { const w = [7, 3, 1]; let t = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; const v = c === '<' ? 0 : /\d/.test(c) ? +c : c.charCodeAt(0) - 55; t += v * w[i % 3]; } return t % 10; }
 function parseMRZ(text) {
   const T = text.toUpperCase().replace(/[«‹]/g, '<').replace(/\s+/g, '');
-  const out = { id: '', dob: '', sex: '', exp: '' };
+  const out = { id: '', dob: '', sex: '', exp: '', name: '' };
   const a = T.match(/IDVNM(\d{9})(\d)(\d{12})/); if (a) out.id = a[3];
+  for (const l of text.toUpperCase().replace(/[«‹]/g, '<').split(/\n/).map(x => x.replace(/\s+/g, ''))) {
+    const n = l.match(/^([A-Z]{2,})((?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)<{2,}$/);
+    if (n && !/^I[DO]VNM/.test(l)) out.name = (n[1] + n[2] + ' ' + n[3]).replace(/</g, ' ').replace(/\s+/g, ' ').trim();
+  }
   const m = T.match(/(\d{6})(\d)([MF<])(\d{6})(\d)VNM/);
   if (!m || mrzCheck(m[1]) !== +m[2] || mrzCheck(m[4]) !== +m[5]) return a ? out : null;
   const yy = +m[1].slice(0, 2), now = new Date().getFullYear() % 100;
   out.dob = `${yy > now ? 1900 + yy : 2000 + yy}-${m[1].slice(2, 4)}-${m[1].slice(4, 6)}`;
+  if (!isoOk(out.dob)) out.dob = '';
   out.sex = m[3] === 'F' ? 'Nữ' : m[3] === 'M' ? 'Nam' : '';
   const e = `20${m[4].slice(0, 2)}-${m[4].slice(2, 4)}-${m[4].slice(4, 6)}`; if (isoOk(e)) out.exp = e;
   return out;
+}
+/* Chữ in trên thẻ (CCCD gắn chip, CCCD mã vạch, thẻ căn cước mới), cả mặt trước lẫn mặt sau.
+   Nhận nhãn theo chữ đã bỏ dấu để chịu được lỗi đọc dấu; giá trị lấy ngay sau nhãn hoặc ở dòng kế tiếp. */
+const LAB = {
+  name: /ho\s*(va|,)?\s*t[eéè]n|full\s*name|chu\s*dem|surname|given\s*name/,
+  dob: /ngay\s*,?\s*(thang\s*,?\s*nam\s*)?sinh|date\s*of\s*b\w*|nam\s*sinh/,
+  sex: /gi\w{0,2}i\s*t[i1l]nh|\bsex\b/,
+  nat: /quoc\s*tich|nationality/,
+  origin: /que\s*quan|place\s*of\s*orig\w*|noi\s*dang\s*ky\s*khai\s*sinh|place\s*of\s*birth/,
+  addr: /n[o0]i\s*th\w{2,5}\s*tr\w{1,2}\b|place\s*of\s*res\w*|n[o0]i\s*cu\s*tr\w\b/,
+  exp: /co\s*gia\s*tri(\s*den)?|date\s*of\s*exp\w*|het\s*han|expiry/,
+  issue: /date\s*,?\s*month\s*,?\s*year|date\s*of\s*issue|ngay\s*,?\s*(thang\s*,?\s*nam\s*)?cap/,
+  card: /can\s*cuoc|identity\s*card|citizen/,
+  back: /dac\s*diem|nhan\s*dang|ngon\s*tro|finger|director|cuc\s*truong/
+};
+const ANY_LAB = new RegExp(['name', 'dob', 'sex', 'nat', 'origin', 'addr', 'exp', 'issue', 'back'].map(k => LAB[k].source).join('|'));
+function realDate(d, m, y) {
+  d = +d; m = +m; y = +y; if (y < 1900 || y > 2100) return '';
+  const t = new Date(Date.UTC(y, m - 1, d)); if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+const DATE_IN = /(\d{1,2})\s*[\/\-.,]\s*(\d{1,2})\s*[\/\-.,]\s*((?:19|20)\d{2})/;
+function nameLine(s) {
+  const t = String(s || '').replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim(), w = t.split(' ').filter(Boolean);
+  if (w.length < 2 || w.length > 7 || t.length > 50 || /\d/.test(s) || w.some(x => x.length > 7)) return '';
+  const letters = [...t.replace(/\s/g, '')], up = letters.filter(c => c !== c.toLowerCase()).length;
+  if (up / letters.length < 0.7 || /full|name|date|birth|place|citizen|identity|national/i.test(unmark(t))) return '';
+  return t.toUpperCase();
+}
+const SURNAME = {}; 'NGUYỄN TRẦN LÊ PHẠM HOÀNG HUỲNH PHAN VŨ VÕ ĐẶNG BÙI ĐỖ HỒ NGÔ DƯƠNG LÝ ĐINH ĐÀO ĐOÀN TRỊNH TRƯƠNG LƯƠNG VƯƠNG QUÁCH TẠ HÀ LƯU THÁI KIỀU TỐNG LÂM MAI CAO CHU TÔ DIỆP PHÙNG NGHIÊM KHUẤT LÒ LỤC NÔNG THÂN TIÊU KHỔNG MẠC LẠI CÙ BẠCH CẤN ĐÀM TĂNG HẦU ÂU'.split(' ').forEach(n => { SURNAME[unmark(n).toUpperCase()] = n; });
+function fixName(n) {
+  const w = String(n || '').split(' ').filter(Boolean); if (w.length < 2) return n || '';
+  const k0 = unmark(w[0]).toUpperCase(); if (SURNAME[k0]) w[0] = SURNAME[k0];
+  for (let i = 1; i < w.length - 1; i++) if (unmark(w[i]).toUpperCase() === 'THI') w[i] = 'THỊ';
+  return w.join(' ');
+}
+function parseCardText(text) {
+  const L = String(text || '').normalize('NFC').split(/\r?\n/).map(s => s.replace(/[|_¬“”"`´‘’~^*#@<>{}\[\]=+]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(s => s.replace(/[^\p{L}\d]/gu, '').length >= 2);
+  const U = L.map(s => unmark(s).toLowerCase()), all = U.join('\n');
+  const out = { id: '', name: '', dob: '', gender: '', address: '', addrParts: [], issue: '', expiry: '', noExp: false, front: 0, back: 0 };
+  out.front = ['name', 'dob', 'sex', 'nat', 'origin', 'addr', 'card'].filter(k => LAB[k].test(all)).length;
+  out.back = ['back', 'issue'].filter(k => LAB[k].test(all)).length + (/<</.test(text) ? 1 : 0);
+  /* số CCCD: dãy 12 chữ số bắt đầu bằng 0, ưu tiên dòng có nhãn "Số" */
+  let best = null;
+  L.forEach((s, i) => {
+    for (const m of s.matchAll(/(^|\D)(\d(?:[ .]?\d){11})(?![ .]?\d)/g)) {
+      const v = m[2].replace(/\D/g, ''); if (!/^0\d{11}$/.test(v)) continue;
+      const sc = (/\bs[o0]\b|\bno\b|dinh\s*danh|identif/.test(U[i]) ? 2 : 0) + (m[2].length === 12 ? 1 : 0);
+      if (!best || sc > best.sc) best = { v, sc };
+    }
+  });
+  if (best) out.id = best.v;
+  const after = (re, look) => {   // chữ sau nhãn trên cùng dòng (sau dấu hai chấm nếu có) và các dòng kế tiếp
+    for (let i = 0; i < U.length; i++) {
+      const m = U[i].match(re); if (!m) continue;
+      const ci = L[i].indexOf(':', m.index), rest = ci >= 0 ? L[i].slice(ci + 1) : L[i].slice(m.index + m[0].length);
+      const r = look(rest.trim(), i); if (r) return r;
+    }
+    return '';
+  };
+  /* "1 5/10/2009": chữ số ngày bị tách đôi */
+  const dateNear = (rest, i) => { const t = (rest + ' ' + (L[i + 1] && !ANY_LAB.test(U[i + 1]) ? L[i + 1] : '')).replace(/(^|[^\d])(\d) (\d\s*[\/\-.,]\s*\d)/g, '$1$2$3'); const d = t.match(DATE_IN); return d && d.index < 30 ? realDate(d[1], d[2], d[3]) : ''; };
+  out.name = after(LAB.name, (rest, i) => {
+    let r = nameLine(rest); if (r) return r;
+    for (let j = i + 1; j <= i + 3 && j < L.length; j++) { if (ANY_LAB.test(U[j])) break; if ((r = nameLine(L[j]))) return r; }
+    return '';
+  });
+  out.name = fixName(out.name);
+  out.dob = after(LAB.dob, dateNear);
+  out.expiry = after(LAB.exp, dateNear);
+  out.noExp = /khong\s*thoi\s*han|unlimited|indefinite/.test(all);
+  out.issue = after(LAB.issue, dateNear);
+  if (!out.issue) { const m = all.match(/ngay\s*(\d{1,2})\s*thang\s*(\d{1,2})\s*nam\s*((?:19|20)\d{2})/); if (m) out.issue = realDate(m[1], m[2], m[3]); }
+  out.gender = after(LAB.sex, rest => { const g = unmark(rest).toLowerCase().replace(/^\s*\/?\s*sex\b/, '').split(/quoc|national/)[0].match(/\b(nam|nu+|male|female)\b/); return g ? (/^(nu+|female)$/.test(g[1]) ? 'Nữ' : 'Nam') : ''; });
+  out.addrParts = after(LAB.addr, (rest, i) => {
+    const parts = [rest.replace(/^[^\p{L}\d]+/u, '')];
+    for (let j = i + 1; j < Math.min(L.length, i + 3); j++) { if (ANY_LAB.test(U[j]) || DATE_IN.test(L[j])) break; parts.push(L[j]); }
+    const p = parts.map(x => x.replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, '')).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
+    return p.length ? p : '';
+  }) || [];
+  out.address = out.addrParts.join(', ');
+  /* ngày sinh dự phòng: ngày đầu tiên không phải ngày hết hạn / ngày cấp */
+  if (!out.dob && out.front >= 3) { for (const m of all.matchAll(new RegExp(DATE_IN.source, 'g'))) { const d = realDate(m[1], m[2], m[3]); if (d && d !== out.expiry && d !== out.issue && d < today()) { out.dob = d; break; } } }
+  return out;
+}
+/* Số CCCD mã hóa thế kỷ + giới tính (chữ số thứ 4) và năm sinh (chữ số 5-6): dùng để soát lỗi đọc. */
+function idAgrees(id, dob, gender) {
+  if (!/^\d{12}$/.test(id || '')) return null;
+  const c = +id[3], yy = id.slice(4, 6);
+  if (isoOk(dob) && (String(1900 + Math.floor(c / 2) * 100 + +yy) !== dob.slice(0, 4))) return false;
+  if (gender && (c % 2 === 1 ? 'Nữ' : 'Nam') !== gender) return false;
+  return true;
 }
 
 /* ---------- lưu trữ mã hóa ---------- */
@@ -12380,8 +12736,8 @@ async function buildWorkbook(T, list) {
 }
 
 /* ---------- trạng thái & giao diện ---------- */
-const S = { customers: [], tpl: null, edit: null, lastChange: 0, lastExport: 0, draftNotes: [], alt: [] };
-let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0;
+const S = { customers: [], tpl: null, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {} };
+let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0, warmT = 0;
 async function persist() { S.lastChange = Date.now(); await Vault.putJSON('state', { customers: S.customers, tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport }); }
 const mask = (s, a, b) => s ? s.slice(0, a) + '•'.repeat(Math.max(2, s.length - a - b)) + s.slice(-b) : '';
 const busyMsg = m => { $('cifBusy').textContent = m || ''; };
@@ -12425,13 +12781,19 @@ async function pinGo() {
   } catch (e) { $('pinErr').textContent = 'Không mở được dữ liệu: ' + (e && e.message || e); }
   finally { unlocking = false; }
 }
+function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
 function lockNow(msg) {
-  Vault.lock(); tplBytes = null; S.customers = []; S.edit = null; $('cifForm').hidden = true;
+  Vault.lock(); tplBytes = null; S.customers = []; S.edit = null; S.ev = null; $('cifForm').hidden = true;
+  clearTimeout(warmT); stopOCR();
   if (!$('cifView').hidden) openCif();
   if (msg) toast(msg);
 }
 function poke() { clearTimeout(idleT); if (Vault.key) idleT = setTimeout(() => lockNow('Đã tự khóa danh sách khách hàng sau 15 phút không dùng.'), 15 * 60 * 1000); }
-function showMain() { $('cifLock').hidden = true; $('cifMain').hidden = false; renderTpl(); renderList(); updateScanBtn(); poke(); }
+/* Nạp sẵn bộ đọc chữ khi mở danh sách, để lúc đưa ảnh vào là đọc được ngay. */
+function showMain() {
+  $('cifLock').hidden = true; $('cifMain').hidden = false; renderTpl(); renderList(); updateScanBtn(); poke();
+  clearTimeout(warmT); warmT = setTimeout(() => { if (Vault.key && navigator.onLine !== false) warmOCR(); }, 1500);
+}
 function updateScanBtn() { const n = SB().count ? SB().count() : 0; $('fromScan').textContent = n ? `Dùng ảnh đang quét (${n})` : 'Dùng ảnh đang quét'; $('fromScan').disabled = !n; }
 function renderTpl() {
   $('tplInfo').textContent = S.tpl ? `Đang dùng: ${S.tpl.name} (chọn ngày ${new Date(S.tpl.at).toLocaleDateString('vi-VN')}).` : 'Chưa có file mẫu. Chọn file "Mẫu mở CIF … Khách hàng mới" (.xlsx) một lần, ứng dụng giữ nó trong máy để xuất.';
@@ -12443,7 +12805,7 @@ function renderList() {
     const row = document.createElement('div'); row.className = 'crow';
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = (i + 1) + '. ' + c.name;
     const sub = document.createElement('div'); sub.className = 'sub';
-    sub.textContent = [mask(c.id, 3, 3), mask(c.phone, 3, 3), c.ward].filter(Boolean).join(' · ');
+    sub.textContent = [mask(c.id, 3, 3), mask(c.phone, 3, 3), c.ward, nameIssue(c.name) && !c.nameOk ? 'Tên chưa có dấu' : ''].filter(Boolean).join(' · ');
     const acts = document.createElement('div'); acts.className = 'acts';
     const e = document.createElement('button'); e.className = 'btn'; e.textContent = 'Sửa'; e.onclick = () => openForm(c);
     const d = document.createElement('button'); d.className = 'btn danger'; d.textContent = 'Xóa';
@@ -12460,6 +12822,83 @@ function renderList() {
 
 /* ---------- biểu mẫu ---------- */
 const F = id => $('f_' + id);
+const REQ = ['name', 'dob', 'gender', 'id', 'phone', 'issue', 'expiry', 'place', 'prov', 'ward', 'addr1', 'job'];
+/* nhãn nguồn bên cạnh từng ô: "✓" là đã khớp với một nguồn thứ hai; nhãn vàng là cần nhìn lại thẻ */
+const SRC_TXT = { qr: 'QR', ocr: 'Chữ in', mrz: 'Mặt sau', back: 'Mặt sau', sms: 'Tin nhắn', calc: 'Tự tính', rule: 'Theo ngày cấp', card: 'Theo thẻ', conv: 'Đổi xã mới', pick: 'Chọn lại' };
+const SRC_TIP = { qr: 'Lấy từ mã QR trên thẻ', ocr: 'Đọc từ chữ in trên thẻ: nhìn lại thẻ', mrz: 'Lấy từ dòng mã ở mặt sau thẻ', back: 'Đọc từ chữ in ở mặt sau thẻ', sms: 'Lấy từ tin nhắn 1414', calc: 'Tính theo mốc tuổi đổi thẻ: đối chiếu với thẻ', rule: 'Theo ngày cấp thẻ', card: 'Theo địa chỉ trên thẻ', conv: 'Đổi từ xã cũ trên thẻ sang xã mới', pick: 'Xã cũ được chia cho nhiều xã mới: chọn đúng xã' };
+const SRC_CHK = new Set(['ocr', 'calc', 'pick']);
+function setSrc(fid, tag) {
+  tag = tag || ''; S.src[fid] = tag;
+  const b = $('s_' + fid); if (!b) return;
+  const base = tag.replace('✓', ''), ok = tag !== base;
+  b.textContent = SRC_TXT[base] ? SRC_TXT[base] + (ok ? ' ✓' : '') : '';
+  b.className = 'src' + (SRC_CHK.has(base) ? ' look' : '');
+  b.title = SRC_TIP[base] ? SRC_TIP[base] + (ok ? '. Đã khớp với nguồn thứ hai.' : '') : '';
+}
+/* Tên phải có dấu: chặn khi cả tên không có dấu nào, hoặc có chữ quen thuộc bị gõ thiếu dấu. */
+const ACCENT = { nguyen: 'Nguyễn', tran: 'Trần', pham: 'Phạm', hoang: 'Hoàng', huynh: 'Huỳnh', dang: 'Đặng', bui: 'Bùi', truong: 'Trương', duong: 'Dương', luong: 'Lương', vuong: 'Vương', quach: 'Quách', kieu: 'Kiều', ngo: 'Ngô', vo: 'Võ', do: 'Đỗ', le: 'Lê', ho: 'Hồ', dinh: 'Đinh', dao: 'Đào', doan: 'Đoàn', duc: 'Đức', ngoc: 'Ngọc', huong: 'Hương', phuong: 'Phương', tuan: 'Tuấn', cuong: 'Cường', dat: 'Đạt', viet: 'Việt', quynh: 'Quỳnh', hien: 'Hiền' };
+const hasMarks = s => unmark(s) !== String(s);
+function nameIssue(name) {
+  const w = String(name || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return '';
+  if (!hasMarks(name)) return 'Tên khách hàng phải có dấu, ví dụ: Nguyễn Thị Trang.';
+  const bad = w.find(x => !hasMarks(x) && ACCENT[x.toLowerCase()]);
+  return bad ? `Chữ "${bad}" chưa có dấu (ví dụ: ${ACCENT[bad.toLowerCase()]}). Tên khách hàng phải có dấu.` : '';
+}
+function nameHint() {
+  const v = F('name').value.trim(), issue = v ? nameIssue(v) : '';
+  $('nameHint').textContent = issue; $('nameHint').hidden = !issue; $('nameOkRow').hidden = !issue;
+}
+function reqState(fid) {
+  const v = F(fid).value.trim();
+  switch (fid) {
+    case 'name': return !v ? 'missing' : nameIssue(v) && !F('nameok').checked ? 'bad' : 'ok';
+    case 'dob': return !v ? 'missing' : isoOk(v) && v < today() ? 'ok' : 'bad';
+    case 'id': return !v ? 'missing' : /^\d{12}$/.test(v.replace(/\D/g, '')) ? 'ok' : 'bad';
+    case 'phone': return !v ? 'missing' : /^0[35789]\d{8}$/.test(v.replace(/\D/g, '')) ? 'ok' : 'bad';
+    case 'issue': { if (!v) return 'missing'; const d = F('dob').value; return isoOk(v) && v <= today() && !(isoOk(d) && v <= d) ? 'ok' : 'bad'; }
+    case 'expiry': { if (F('noexp').checked) return 'ok'; if (!v) return 'missing'; const i = F('issue').value; return isoOk(v) && !(isoOk(i) && v <= i) ? 'ok' : 'bad'; }
+    default: return v ? 'ok' : 'missing';
+  }
+}
+function markReq() {
+  let left = 0;
+  for (const fid of REQ) {
+    const st = reqState(fid), f = F(fid).closest('.fld');
+    f.classList.toggle('missing', st === 'missing'); f.classList.toggle('ok', st === 'ok');
+    if (st === 'ok' && f.classList.contains('bad')) { f.classList.remove('bad'); const e = f.querySelector('.err'); if (e) e.textContent = ''; }
+    if (st !== 'ok') left++;
+  }
+  const rc = $('reqCount');
+  rc.textContent = left ? `Còn ${left}/${REQ.length} ô bắt buộc` : `Đủ ${REQ.length}/${REQ.length} ô bắt buộc`;
+  rc.classList.toggle('done', !left);
+  recogSummary();
+}
+/* Sau khi đọc ảnh xong: ô nào đã nhận diện, ô nào chưa (bấm để nhập tay), ô nào cần nhìn lại thẻ. */
+const FLABEL = { name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính', id: 'Số CCCD', phone: 'Điện thoại', issue: 'Ngày cấp', expiry: 'Hết hạn', place: 'Nơi cấp', prov: 'Tỉnh/TP', ward: 'Phường/xã', addr1: 'Địa chỉ (thôn, xóm, số nhà)', job: 'Nghề nghiệp' };
+const LOOK_WHY = { ocr: 'đọc từ chữ in', calc: 'tự tính', pick: 'xã cũ chia nhiều xã' };
+function needList() {
+  const need = [], look = [];
+  for (const fid of REQ) {
+    const st = reqState(fid);
+    if (st !== 'ok') need.push(fid);
+    else { const base = String(S.src[fid] || '').replace('✓', ''); if (LOOK_WHY[base] && !S.touched.has(fid)) look.push([fid, LOOK_WHY[base]]); }
+  }
+  return { need, look };
+}
+function recogSummary() {
+  const box = $('recog'), ev = S.ev;
+  if (!ev || ev.manual || ev.pending.size || $('cifForm').hidden) { box.hidden = true; return; }
+  const { need, look } = needList(), got = REQ.length - need.length;
+  const chip = (fid, extra, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rchip' + (cls ? ' ' + cls : ''); b.textContent = FLABEL[fid] + (extra ? ' (' + extra + ')' : ''); b.onclick = () => { const el = F(fid); el.closest('.fld').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 350); }; return b; };
+  const row = (label, items) => { const d = document.createElement('div'), l = document.createElement('div'), c = document.createElement('div'); l.className = 'rl'; l.textContent = label; c.className = 'chips'; c.append(...items); d.append(l, c); return d; };
+  box.replaceChildren(); box.className = 'recog' + (need.length ? ' need' : '');
+  const head = document.createElement('div'); head.className = 'rl';
+  head.textContent = need.length ? `Đã nhận diện ${got}/${REQ.length} ô bắt buộc. Còn ${need.length} ô chưa nhận diện được, bấm để nhập tay:` : `Đã nhận diện đủ ${REQ.length}/${REQ.length} ô bắt buộc.`;
+  box.append(head);
+  if (need.length) { const c = document.createElement('div'); c.className = 'chips'; c.append(...need.map(f => chip(f))); box.append(c); }
+  if (look.length) box.append(row('Cần nhìn lại thẻ:', look.map(([f, why]) => chip(f, why, 'look'))));
+  box.hidden = false;
+}
 function fillProv(sel) {
   const p = F('prov'); p.replaceChildren(new Option('Chọn tỉnh/thành phố', ''));
   VN.np.map((n, i) => [n, i]).sort((a, b) => a[0].replace(/^(Thành phố|Tỉnh) /, '').localeCompare(b[0].replace(/^(Thành phố|Tỉnh) /, ''), 'vi')).forEach(([n, i]) => p.appendChild(new Option(n, String(i))));
@@ -12478,30 +12917,48 @@ function fillWard(np, sel, alts) {
   w.value = sel || '';
 }
 function fillJobs(sel) { const j = F('job'); j.replaceChildren(); JOBS.forEach(n => j.appendChild(new Option(n, n))); j.value = JOBS.includes(sel) ? sel : 'Khác'; }
+/* cảnh báo và trạng thái đọc thẻ ở trên khung bắt buộc; ghi chú phụ ở dưới */
 function setWarn(list) {
-  const box = $('fWarn'); box.replaceChildren();
-  list.forEach(w => { const d = document.createElement('div'); d.className = 'wmsg' + (w.k ? ' ' + w.k : ''); d.textContent = w.t; box.appendChild(d); });
+  const top = $('fWarn'), low = $('fNotes'); top.replaceChildren(); low.replaceChildren();
+  list.forEach(w => { const d = document.createElement('div'); d.className = 'wmsg' + (w.k ? ' ' + w.k : ''); d.textContent = w.t; (w.top || w.k === 'bad' ? top : low).appendChild(d); });
 }
-function openForm(c, notes) {
-  S.edit = c && c.uid ? c.uid : null;
+function resetForm() {
+  ['name', 'dob', 'gender', 'id', 'oldid', 'issue', 'expiry', 'phone', 'card', 'addr1', 'addr2', 'email', 'sms', 'wardq'].forEach(k => { F(k).value = ''; });
+  closeWardList(); wardSum('');
+  F('noexp').checked = false; F('expiry').disabled = false; F('nameok').checked = false;
+  fillJobs('Khác'); fillProv(null); fillWard(null); F('place').value = '318';
+  S.touched = new Set(); S.src = {}; S.alt = []; S.altKey = '';
+  document.querySelectorAll('#cifForm .src').forEach(b => { b.textContent = ''; b.className = 'src'; b.title = ''; });
+  document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad', 'missing', 'ok'); const e = f.querySelector('.err'); if (e) e.textContent = ''; });
+  $('optBox').open = false; $('formBusy').hidden = true; setWarn([]);
+}
+/* c: khách đã lưu (sửa); ev: kết quả đọc ảnh (có thể còn đang đọc tiếp ở nền) */
+function openForm(c, ev) {
+  resetForm();
+  S.edit = c && c.uid ? c.uid : null; S.ev = ev || null;
   $('formTitle').textContent = S.edit ? 'Sửa khách hàng' : 'Khách hàng mới';
-  const v = c || {};
-  F('name').value = v.name || ''; F('dob').value = v.dob || ''; F('gender').value = v.gender || '';
-  F('id').value = v.id || ''; F('oldid').value = v.oldId || ''; F('issue').value = v.issue || '';
-  F('place').value = v.place || placeFor(v.issue); F('expiry').value = v.noExp ? '' : (v.expiry || ''); F('noexp').checked = !!v.noExp; F('expiry').disabled = !!v.noExp;
-  F('phone').value = v.phone || ''; fillJobs(v.job); F('card').value = v.addrCard || '';
-  fillProv(v.np); fillWard(v.np, v.ward, v.alt); S.alt = v.alt || [];
-  F('addr1').value = v.addr1 || ''; F('addr2').value = v.addr2 || ''; F('email').value = v.email || ''; F('sms').value = '';
-  S.draftNotes = notes || []; setWarn(S.draftNotes);
-  document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad'); const e = f.querySelector('.err'); if (e) e.textContent = ''; });
-  countAddr(); $('cifForm').hidden = false;
+  if (c) {
+    F('name').value = c.name || ''; F('dob').value = c.dob || ''; F('gender').value = c.gender || '';
+    F('id').value = c.id || ''; F('oldid').value = c.oldId || ''; F('issue').value = c.issue || '';
+    F('place').value = c.place || placeFor(c.issue); F('expiry').value = c.noExp ? '' : (c.expiry || ''); F('noexp').checked = !!c.noExp; F('expiry').disabled = !!c.noExp;
+    F('phone').value = c.phone || ''; fillJobs(c.job); F('card').value = c.addrCard || '';
+    fillProv(c.np); fillWard(c.np, c.ward, c.alt); S.alt = c.alt || [];
+    F('addr1').value = c.addr1 || ''; F('addr2').value = c.addr2 || ''; F('email').value = c.email || ''; F('nameok').checked = !!c.nameOk;
+    if (c.addr2 || c.email) $('optBox').open = true;
+    REQ.forEach(k => S.touched.add(k)); ['noexp', 'oldid', 'addr2', 'email', 'card', 'wardq'].forEach(k => S.touched.add(k));
+    wardSum();
+  }
+  if (ev) renderEv(ev);
+  nameHint(); countAddr(); markReq();
+  $('cifForm').hidden = false;
   $('cifForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function countAddr() { $('c_addr1').textContent = F('addr1').value.length + '/35'; }
+function closeForm() { $('cifForm').hidden = true; S.edit = null; S.ev = null; clearInterval(S.busyT); S.busyT = 0; }
+function countAddr() { $('c_addr1').textContent = F('addr1').value.length + '/35'; fullAddr(); }
 function readForm() {
-  const np = F('prov').value === '' ? null : +F('prov').value;
+  const np = F('prov').value === '' ? null : +F('prov').value, name = titleCase(F('name').value);
   return {
-    name: titleCase(F('name').value), dob: F('dob').value, gender: F('gender').value, id: F('id').value.replace(/\D/g, ''), oldId: F('oldid').value.replace(/\D/g, ''),
+    name, nameOk: !!nameIssue(name) && F('nameok').checked, dob: F('dob').value, gender: F('gender').value, id: F('id').value.replace(/\D/g, ''), oldId: F('oldid').value.replace(/\D/g, ''),
     issue: F('issue').value, place: F('place').value, expiry: F('expiry').value, noExp: F('noexp').checked, phone: F('phone').value.replace(/\D/g, ''),
     job: F('job').value, addrCard: F('card').value, np, ward: F('ward').value, addr1: F('addr1').value.trim(), addr2: F('addr2').value.trim(), email: F('email').value.trim(), alt: S.alt
   };
@@ -12509,12 +12966,14 @@ function readForm() {
 function validate(c) {
   const e = {};
   if (!c.name) e.name = 'Nhập họ và tên.';
-  if (!isoOk(c.dob)) e.dob = 'Nhập ngày sinh.';
+  else if (nameIssue(c.name) && !c.nameOk) e.name = nameIssue(c.name) + ' Nếu tên đúng là không có dấu, đánh dấu ô bên dưới.';
+  if (!isoOk(c.dob)) e.dob = 'Nhập ngày sinh.'; else if (c.dob >= today()) e.dob = 'Ngày sinh chưa đúng.';
   if (!c.gender) e.gender = 'Chọn giới tính.';
   if (!/^\d{12}$/.test(c.id)) e.id = 'Số CCCD gồm 12 chữ số.';
   if (c.oldId && !/^(\d{9}|\d{12})$/.test(c.oldId)) e.oldid = 'Số CMND cũ gồm 9 hoặc 12 chữ số.';
-  if (!isoOk(c.issue)) e.issue = 'Nhập ngày cấp.';
+  if (!isoOk(c.issue)) e.issue = 'Nhập ngày cấp.'; else if (c.issue > today()) e.issue = 'Ngày cấp chưa đúng.';
   if (!c.noExp && !isoOk(c.expiry)) e.expiry = 'Nhập ngày hết hạn, hoặc chọn Không thời hạn.';
+  else if (!c.noExp && isoOk(c.issue) && c.expiry <= c.issue) e.expiry = 'Ngày hết hạn phải sau ngày cấp.';
   if (isoOk(c.issue) && isoOk(c.dob) && c.issue <= c.dob) e.issue = 'Ngày cấp phải sau ngày sinh.';
   if (!/^0[35789]\d{8}$/.test(c.phone)) e.phone = 'Số di động gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.';
   if (c.np == null) e.prov = 'Chọn tỉnh/thành phố mới.';
@@ -12522,7 +12981,9 @@ function validate(c) {
   if (!c.addr1) e.addr1 = 'Nhập thôn/xóm hoặc số nhà, đường.';
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) e.email = 'Email chưa đúng.';
   document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad'); const x = f.querySelector('.err'); if (x) x.textContent = ''; });
-  for (const k in e) { const el = F(k); if (!el) continue; const f = el.closest('.fld'); f.classList.add('bad'); const x = f.querySelector('.err'); if (x) x.textContent = e[k]; }
+  nameHint();
+  for (const k in e) { const el = F(k); if (!el) continue; const f = el.closest('.fld'); f.classList.add('bad'); const x = f.querySelector('.err'); if (x) x.textContent = k === 'name' && !$('nameHint').hidden ? '' : e[k]; }   // lỗi thiếu dấu đã hiện ngay dưới ô tên
+  if (e.oldid || e.email) $('optBox').open = true;
   return e;
 }
 async function saveForm() {
@@ -12533,103 +12994,348 @@ async function saveForm() {
   if (S.edit) { const i = S.customers.findIndex(x => x.uid === S.edit); c.uid = S.edit; c.created = (S.customers[i] || {}).created || Date.now(); S.customers[i] = c; }
   else if (dup) { c.uid = dup.uid; c.created = dup.created; S.customers[S.customers.indexOf(dup)] = c; toast('Đã cập nhật khách hàng có cùng số CCCD.'); }
   else { if (S.customers.length >= MAX_ROWS) { toast('Đã đủ ' + MAX_ROWS + ' khách. Hãy xuất Excel rồi Reset.'); return; } c.uid = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); c.created = Date.now(); S.customers.push(c); }
-  await persist(); $('cifForm').hidden = true; S.edit = null; renderList();
+  await persist(); closeForm(); renderList();
   if (!dup) toast('Đã lưu ' + c.name + '. Tổng ' + S.customers.length + ' khách.');
+}
+/* Ô người dùng đã sửa thì kết quả đọc ảnh đến sau không ghi đè. */
+const UNIT = { expiry: ['expiry', 'noexp'], noexp: ['expiry', 'noexp'], prov: ['prov', 'ward'], ward: ['prov', 'ward'] };
+function touch(el) {
+  if (!el || !el.id || el.id.indexOf('f_') !== 0) return;
+  const fid = el.id.slice(2);
+  if (fid !== 'sms' && fid !== 'nameok') {
+    (UNIT[fid] || [fid]).forEach(k => { S.touched.add(k); setSrc(k, ''); });
+    const f = el.closest('.fld'); if (f) { f.classList.remove('bad'); const e = f.querySelector('.err'); if (e) e.textContent = ''; }
+  }
+  if (fid === 'name') nameHint();
+  markReq();
+}
+function applyDraft(d, src) {
+  const T = S.touched;
+  const val = (fid, v, tag) => { if (T.has(fid)) return; const el = F(fid), nv = v == null ? '' : String(v); if (el.value !== nv) el.value = nv; setSrc(fid, nv ? tag : ''); };
+  val('name', d.name, src.name); val('dob', d.dob, src.dob); val('gender', d.gender, src.gender); val('id', d.id, src.id);
+  val('oldid', d.oldId, src.oldId); val('issue', d.issue, src.issue); val('phone', d.phone, src.phone);
+  val('card', d.addrCard, src.addrCard); val('addr1', d.addr1, src.addr1); val('addr2', d.addr2, src.addr1);
+  if (!T.has('place')) { F('place').value = d.place || '318'; setSrc('place', src.place); }
+  if (!T.has('expiry')) {
+    F('noexp').checked = !!d.noExp; F('expiry').disabled = !!d.noExp;
+    const nv = d.noExp ? '' : (d.expiry || ''); if (F('expiry').value !== nv) F('expiry').value = nv;
+    setSrc('expiry', d.noExp || d.expiry ? src.expiry : '');
+  }
+  if (!T.has('prov')) {
+    const np = d.np == null ? '' : String(d.np), altKey = (d.alt || []).join(',');
+    if (F('prov').value !== np) fillProv(d.np);
+    if (F('ward').value !== (d.ward || '') || S.altKey !== altKey) { fillWard(d.np, d.ward, d.alt); S.altKey = altKey; }
+    S.alt = d.alt || []; setSrc('prov', np ? src.np : ''); setSrc('ward', d.ward ? src.ward : '');
+  }
+  if (d.addr2 && !T.has('addr2')) $('optBox').open = true;
+  if (!T.has('wardq') && !T.has('prov')) { F('wardq').value = d.wardq || ''; wardSum(); }
+  countAddr();
+}
+/* ô tìm xã: kết quả, chọn, và dòng "nay là …" */
+function wardSum(msg, ok) {
+  const s = $('wardSum');
+  if (msg != null) { s.textContent = ''; s.className = 'wsum' + (ok ? ' ok' : ''); if (typeof msg === 'string') s.textContent = msg; else s.append(...msg); return; }
+  const np = F('prov').value, w = F('ward').value;
+  s.className = 'wsum ok'; s.replaceChildren();
+  if (np !== '' && w) { const b = document.createElement('b'); b.textContent = w + ', ' + VN.np[+np]; s.append('→ Nay là ', b, S.alt && S.alt.length > 1 ? ' (xã cũ chia cho nhiều xã: kiểm tra ô Phường/xã)' : ''); }
+}
+function closeWardList() { $('wardList').hidden = true; $('wardList').replaceChildren(); F('wardq').setAttribute('aria-expanded', 'false'); }
+function pickWard(r, detail) {
+  const codes = r.it.codes, np = Math.floor(codes[0] / 1000), w = VN.nw[np][codes[0] % 1000];
+  ['prov', 'ward', 'wardq'].forEach(k => S.touched.add(k));
+  fillProv(np); fillWard(np, w, codes); S.alt = codes; S.altKey = codes.join(',');
+  const tag = codes.length > 1 ? 'pick' : r.it.old ? 'conv' : 'card'; setSrc('prov', tag === 'pick' ? 'conv' : tag); setSrc('ward', tag);
+  if (detail && (!F('addr1').value.trim() || !S.touched.has('addr1'))) { const [a1, a2] = splitAddr(detail); F('addr1').value = a1; F('addr2').value = a2; S.touched.add('addr1'); setSrc('addr1', ''); if (a2) $('optBox').open = true; countAddr(); }
+  closeWardList(); wardSum(); fullAddr(); markReq();
+}
+function wardItem(r, i) {
+  const it = r.it, b = document.createElement('button'); b.type = 'button'; b.className = 'witem'; b.setAttribute('role', 'option'); b.dataset.i = i;
+  const nm = document.createElement('b'); nm.textContent = r.alias ? titleCase(F('wardq').value.split(',')[0].replace(TYPE_RE, '')) : it.name;
+  const sm = document.createElement('small');
+  sm.textContent = it.old ? ` (cũ${r.alias ? ', đã nhập vào ' + it.name : ''}) · ${shortAdm(it.dist)} · ${shortAdm(it.prov)}` : ` (xã mới) · ${it.prov}`;
+  b.append(nm, sm);
+  if (it.old) {
+    const to = document.createElement('span'); to.className = 'to';
+    const names = it.codes.map(c => VN.nw[Math.floor(c / 1000)][c % 1000]);
+    to.textContent = '→ ' + (names.length > 1 ? names.slice(0, 3).join(' hoặc ') + (names.length > 3 ? '…' : '') : names[0]) + ', ' + VN.np[Math.floor(it.codes[0] / 1000)];
+    b.append(to);
+  }
+  return b;
+}
+let wardT = 0, wardRes = [];
+function wardSearch(final) {
+  const text = F('wardq').value.trim(), L = $('wardList');
+  if (!text) { closeWardList(); wardSum(''); return; }
+  /* dán cả dòng địa chỉ trên thẻ: tách luôn thôn/xóm, số nhà vào Địa chỉ 1 */
+  if ((text.match(/,/g) || []).length >= 2) {
+    const a = resolveAddress(text, false), b = a.codes.length ? a : resolveAddress(text, true);
+    if (b.codes.length && b.how !== 'ambiguous') { pickWard({ it: { codes: b.codes, old: b.how !== 'new' } }, b.detail); return; }
+  }
+  wardRes = searchWards(text);
+  const exact = wardRes.filter(r => r.sc === 3), tg = new Set((exact.length ? exact : wardRes).map(target));
+  if (wardRes.length && tg.size === 1 && (exact.length || final || text.length >= 5)) { pickWard((exact.length ? exact : wardRes)[0]); return; }
+  L.replaceChildren(...wardRes.slice(0, 40).map(wardItem)); L.hidden = !wardRes.length; F('wardq').setAttribute('aria-expanded', String(!!wardRes.length));
+  const same = wardRes.filter(r => r.acc === 2), nSame = new Set(same.map(target)).size;
+  wardSum(wardRes.length ? (nSame > 1 ? `Có ${nSame} nơi cùng tên "${same[0].it.name.replace(TYPE_RE, '')}": chọn đúng xã (gõ thêm ", tên huyện" để lọc).`
+    : tg.size > 1 && exact.length ? `Có ${tg.size} xã trùng tên: chọn đúng xã (gõ thêm ", tên huyện" để lọc).` : `${wardRes.length > 40 ? 'Hơn 40' : wardRes.length} kết quả: chọn xã đúng.`)
+    : 'Không thấy xã này. Kiểm tra lại tên, hoặc chọn tỉnh và xã mới ở dưới.');
+}
+/* địa chỉ đầy đủ: thôn/xóm + xã mới + tỉnh mới (trong Excel, "Địa chỉ 3" tự lấy xã và tỉnh) */
+function fullAddr() {
+  const np = F('prov').value, parts = [F('addr1').value.trim(), F('addr2').value.trim(), F('ward').value, np !== '' ? VN.np[+np] : ''].filter(Boolean), el = $('fullAddr');
+  el.replaceChildren(); if (!parts.length) return;
+  const b = document.createElement('b'); b.textContent = parts.join(', '); el.append('Địa chỉ đầy đủ: ', b);
 }
 
 /* ---------- đọc ảnh thành dữ liệu khách hàng ---------- */
+const WORK_MAX = 2400;
+function fit(c, max) {
+  const k = max / Math.max(c.width, c.height); if (k >= 1) return c;
+  const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+  const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height);
+  c.width = c.height = 0;   // trả bộ nhớ ảnh gốc
+  return o;
+}
 function canvasFromImage(file) {
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); res(c); };
+    im.onload = () => {
+      const k = Math.min(1, WORK_MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c);
+    };
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
     im.src = u;
   });
 }
-async function analyze(canvases) {
-  let front = null, back = null, sms = null, unknown = 0, ocrFail = false;
-  for (let i = 0; i < canvases.length; i++) {
-    const c = canvases[i];
-    busyMsg(`Đang đọc ảnh ${i + 1}/${canvases.length}: tìm mã QR…`); await new Promise(r => setTimeout(r, 20));
-    const q = front ? null : qrFrom(c);
-    if (q) { front = q; continue; }
-    busyMsg(`Đang đọc ảnh ${i + 1}/${canvases.length}: đọc chữ (lần đầu cần tải bộ đọc chữ, có thể mất vài giây)…`);
-    let text = '';
-    try { text = await ocr(c); } catch (e) { ocrFail = true; continue; }
-    const s = parseSMS(text);
-    if (s.isSMS && (s.phones.length || s.id)) { sms = s; continue; }
-    let z = parseMRZ(text);
-    const ar = Math.max(c.width, c.height) / Math.min(c.width, c.height);
-    if ((!z || !z.exp) && ar > 1.4 && ar < 1.8) { try { const z2 = parseMRZ(await ocr(c, true)); if (z2 && (z2.exp || !z)) z = z2; } catch (e) {} }
-    if (z) { back = z; continue; }
-    unknown++;
+const tick = () => new Promise(r => setTimeout(r, 0));
+const ratio = c => Math.max(c.width, c.height) / Math.min(c.width, c.height);
+const isShot = c => ratio(c) > 1.85;                                  // ảnh chụp màn hình điện thoại: thường là tin nhắn
+const isCard = c => { const a = ratio(c); return a > 1.38 && a <= 1.85; };
+function newEv(manual) { return { qr: null, qrRot: null, front: null, ocr: null, ocrFrom: null, mrz: null, mrzPart: null, backTxt: null, sms: null, unknown: 0, ocrFail: false, manual: !!manual, pending: new Map(), t0: performance.now(), times: {} }; }
+/* Ghép mọi nguồn thành bản nháp. Ưu tiên: mã QR > dòng mã mặt sau (có số kiểm tra) > chữ in > tin nhắn. */
+function compose(ev) {
+  const n = [], head = [], d = { job: 'Khác' }, src = {};
+  const q = ev.qr, o = ev.ocr, b = ev.mrz || ev.mrzPart, t = ev.backTxt, s = ev.sms;
+  const put = (k, v, tag) => { if (v && !d[k]) { d[k] = v; src[k] = tag; } };
+  if (q) { put('name', titleCase(q.name), 'qr'); put('dob', q.dob, 'qr'); put('gender', q.gender, 'qr'); put('id', q.id, 'qr'); put('oldId', q.oldId, 'qr'); put('issue', q.issue, 'qr'); put('expiry', q.expiry, 'qr'); }
+  if (b) { put('id', b.id, 'mrz'); put('dob', b.dob, 'mrz'); put('gender', b.sex, 'mrz'); }
+  if (o) { put('name', o.name && titleCase(o.name), 'ocr'); put('dob', o.dob, 'ocr'); put('gender', o.gender, 'ocr'); if (idAgrees(o.id, d.dob, d.gender) !== false) put('id', o.id, 'ocr'); put('issue', o.issue, 'ocr'); }
+  if (t) put('issue', t.issue, 'back');
+  if (b) put('name', b.name && titleCase(b.name), 'mrz');
+  if (s) { put('id', s.id, 'sms'); put('dob', s.dob, 'sms'); put('name', s.name && titleCase(s.name), 'sms'); put('phone', s.phones[0], 'sms'); }
+  /* ô người dùng đã sửa: dùng giá trị đang nhập để tính các ô phụ thuộc và để đối chiếu */
+  for (const k of ['name', 'dob', 'gender', 'id', 'issue', 'phone']) if (S.touched.has(k)) { d[k] = k === 'name' ? titleCase(F(k).value) : F(k).value.trim(); src[k] = ''; }
+  const vals = { name: [q && q.name, o && o.name, b && b.name, s && s.name], dob: [q && q.dob, b && b.dob, o && o.dob, s && s.dob], gender: [q && q.gender, b && b.sex, o && o.gender], id: [q && q.id, b && b.id, o && o.id, s && s.id] };
+  const own = { qr: 0, ocr: 1, mrz: 2, sms: 3 }, ownDob = { qr: 0, mrz: 1, ocr: 2, sms: 3 };
+  for (const k of ['name', 'dob', 'gender', 'id']) {
+    if (!d[k] || !src[k] || (k === 'name' && src[k] === 'ocr')) continue;   // tên đọc từ chữ in: dấu vẫn phải nhìn lại thẻ
+    const i = (k === 'name' ? own : ownDob)[src[k]], nk = v => k === 'name' ? enName(v) : v;
+    if (vals[k].some((v, j) => j !== i && v && nk(v) === nk(d[k]))) src[k] += '✓';
   }
-  busyMsg('');
-  return { front, back, sms, unknown, ocrFail };
-}
-function draftFrom(r) {
-  const n = [], d = { job: 'Khác' }, f = r.front, b = r.back, s = r.sms;
-  if (f) {
-    Object.assign(d, { name: titleCase(f.name), dob: f.dob, gender: f.gender, id: f.id, oldId: f.oldId, issue: f.issue, addrCard: f.address });
-    n.push({ k: 'ok', t: 'Đã đọc mã QR mặt trước: họ tên, ngày sinh, giới tính, số CCCD, ngày cấp, địa chỉ.' });
-  } else {
-    n.push({ k: 'bad', t: 'Không đọc được mã QR mặt trước. Chụp lại mặt trước rõ nét, đủ sáng, không lóa ở góc mã QR, hoặc nhập tay họ tên có dấu và địa chỉ.' });
-    if (b) Object.assign(d, { dob: b.dob, gender: b.sex, id: b.id });
-    if (s) { d.dob = d.dob || s.dob; d.id = d.id || s.id; if (s.name) d.name = titleCase(s.name); }
-  }
-  let exp = f && f.expiry;
+  /* ngày hết hạn: thẻ (QR, dòng mã, chữ in) trước, không có thì tính theo mốc tuổi */
+  let exp = d.expiry || '', expTag = exp ? 'qr' : '', noExp = false;
+  const ecand = [[b && b.exp, 'mrz'], [o && o.expiry, 'ocr'], [t && t.expiry, 'back']];
+  for (const [v, tg] of ecand) if (!exp && v) { exp = v; expTag = tg; }
+  if (exp && ecand.some(([v, tg]) => v && tg !== expTag && v === exp)) expTag += '✓';
   const calc = expiryFor(d.dob, d.issue);
-  if (!exp && b && b.exp) { exp = b.exp; if (calc && calc !== 'none' && calc !== b.exp) n.push({ k: '', t: `Ngày hết hạn lấy theo mặt sau thẻ (${dmy(b.exp)}).` }); }
-  if (!exp && calc === 'none') { d.noExp = true; n.push({ k: '', t: 'Thẻ cấp sau mốc 58 tuổi: không thời hạn. Kiểm tra lại trên thẻ.' }); }
-  else if (!exp && calc) { exp = calc; n.push({ k: '', t: `Ngày hết hạn tính theo mốc tuổi đổi thẻ: ${dmy(calc)}. Đối chiếu với thẻ.` }); }
-  d.expiry = exp || ''; d.place = placeFor(d.issue);
-  if (d.issue) n.push({ k: '', t: `Nơi cấp: ${PLACES[d.place]} (theo ngày cấp ${dmy(d.issue)}).` });
-  if (b && d.id && b.id && b.id !== d.id) n.push({ k: 'bad', t: 'Số CCCD ở mặt sau khác mặt trước: có thể là thẻ của người khác.' });
+  if (!exp && ((o && o.noExp) || (t && t.noExp))) { noExp = true; expTag = o && o.noExp ? 'ocr' : 'back'; }
+  else if (!exp && calc === 'none') { noExp = true; expTag = 'calc'; n.push({ k: '', t: 'Thẻ cấp sau mốc 58 tuổi: không thời hạn. Kiểm tra lại trên thẻ.' }); }
+  else if (!exp && calc) { exp = calc; expTag = 'calc'; n.push({ k: '', t: `Ngày hết hạn tính theo mốc tuổi đổi thẻ: ${dmy(calc)}. Đối chiếu với thẻ.` }); }
+  else if (exp && calc && calc !== 'none' && !expTag.includes('✓')) { if (calc === exp) expTag += '✓'; else n.push({ k: '', t: `Ngày hết hạn trên thẻ (${dmy(exp)}) khác ngày tính theo mốc tuổi (${dmy(calc)}). Kiểm tra lại.` }); }
+  d.expiry = exp; d.noExp = noExp; src.expiry = expTag;
+  d.place = placeFor(d.issue); src.place = d.issue ? 'rule' : '';
+  if (d.issue) n.push({ k: 'info', t: `Nơi cấp: ${PLACES[d.place]} (theo ngày cấp ${dmy(d.issue)}).` });
+  /* trạng thái mặt trước */
+  const pend = [...ev.pending.values()], frontPending = pend.some(l => /chữ in/.test(l)), otherPending = pend.some(l => !/chữ in/.test(l));
+  if (ev.manual) head.push({ k: '', top: true, t: 'Nhập tay: điền đủ các ô trong khung Thông tin bắt buộc.' });
+  else if (q) {
+    const m = [];
+    if (o) {
+      if (o.name && enName(o.name) === enName(q.name)) m.push('họ tên'); if (o.dob === q.dob) m.push('ngày sinh');
+      if (o.id === q.id) m.push('số CCCD'); if (o.gender && o.gender === q.gender) m.push('giới tính');
+    }
+    head.push({ k: 'ok', top: true, t: 'Đã đọc mã QR mặt trước' + (m.length ? '; chữ in trên thẻ khớp: ' + m.join(', ') + '.' : '.') });
+    if ((o && !m.length) || (!o && !frontPending && ev.front && !ev.ocrFail && !ev.stopped)) head.push({ k: '', t: 'Chữ in trên thẻ chưa đủ rõ để đối chiếu; dùng thông tin mã QR.' });
+  } else if (o) head.push({ k: '', top: true, t: 'Không đọc được mã QR: thông tin lấy từ chữ in trên thẻ. Kiểm tra kỹ các ô nhãn vàng "Chữ in", nhất là dấu của họ tên.' });
+  else if (!frontPending && !otherPending) head.push({ k: 'bad', t: 'Không đọc được mã QR và chữ in mặt trước. Chụp lại mặt trước rõ nét, đủ sáng, không lóa, hoặc nhập tay họ tên có dấu và địa chỉ.' });
+  if (src.name === 'ocr') n.push({ k: '', top: true, t: 'Họ tên đọc từ chữ in' + ((b && b.name && enName(b.name) === enName(d.name)) || (s && s.name && s.name === enName(d.name)) ? ', phần chữ cái khớp ' + (b && b.name && enName(b.name) === enName(d.name) ? 'mặt sau' : 'tin nhắn') : '') + ': nhìn lại thẻ để chắc dấu đúng.' });
+  else if (/^(mrz|sms)/.test(src.name || '')) n.push({ k: 'bad', t: 'Họ tên lấy từ ' + (/^mrz/.test(src.name) ? 'dòng mã mặt sau' : 'tin nhắn') + ' nên chưa có dấu. Sửa lại có dấu đúng theo thẻ, ví dụ: Nguyễn Thị Trang.' });
+  if (b && b.id && d.id && b.id !== d.id) n.push({ k: 'bad', t: 'Số CCCD ở mặt sau khác mặt trước: có thể là thẻ của người khác.' });
   if (s) {
-    if (s.phones.length) { d.phone = s.phones[0]; n.push({ k: s.phones.length > 1 ? '' : 'ok', t: s.phones.length > 1 ? `Tin nhắn có ${s.phones.length} số thuê bao: ${s.phones.join(', ')}. Đang chọn số đầu, sửa nếu cần.` : 'Đã lấy số điện thoại từ tin nhắn 1414.' }); }
+    if (s.phones.length > 1) n.push({ k: '', t: `Tin nhắn có ${s.phones.length} số thuê bao: ${s.phones.join(', ')}. Đang chọn số đầu, sửa nếu cần.` });
+    else if (s.phones.length) n.push({ k: 'ok', t: 'Đã lấy số điện thoại từ tin nhắn 1414.' });
     if (s.id && d.id && s.id !== d.id) n.push({ k: 'bad', t: `Số giấy tờ trong tin nhắn (${mask(s.id, 3, 3)}) khác số CCCD trên thẻ. Kiểm tra lại tin nhắn có đúng của khách này không.` });
     if (s.dob && d.dob && s.dob !== d.dob) n.push({ k: 'bad', t: `Ngày sinh trong tin nhắn (${dmy(s.dob)}) khác trên thẻ (${dmy(d.dob)}).` });
     if (s.name && d.name && enName(d.name) !== s.name) n.push({ k: 'bad', t: `Họ tên trong tin nhắn (${s.name}) khác trên thẻ.` });
-  } else n.push({ k: '', t: 'Chưa có số điện thoại: dán tin nhắn 1414, bấm "Đọc ảnh tin nhắn", hoặc nhập tay.' });
-  if (r.ocrFail) n.push({ k: 'bad', t: 'Không tải được bộ đọc chữ (cần mạng lần đầu). Ảnh tin nhắn và mặt sau chưa được đọc.' });
-  if (r.unknown) n.push({ k: '', t: `${r.unknown} ảnh không nhận ra là CCCD hay tin nhắn, đã bỏ qua.` });
-  if (d.addrCard) {
-    const a = resolveAddress(d.addrCard);
+  } else if (!otherPending && !d.phone) n.push({ k: '', t: 'Chưa có số điện thoại: dán tin nhắn 1414 (mục Thông tin thêm), bấm "Đọc ảnh tin nhắn", hoặc nhập tay.' });
+  if (ev.ocrFail) n.push({ k: 'bad', t: ocrWhy === 'blocked' || (framed && ocrWhy === 'load')
+    ? 'Bộ đọc chữ không chạy được trong khung xem này (ví dụ trong ứng dụng Claude). Mở ứng dụng bằng Safari theo địa chỉ GitHub của bạn để đọc chữ in, tin nhắn và mặt sau; mã QR vẫn đọc được ở đây.'
+    : ocrWhy === 'slow' ? 'Máy đọc chữ quá chậm nên đã dừng. Thử lại với ảnh rõ hơn, hoặc nhập tay các ô còn trống.'
+    : 'Không tải được bộ đọc chữ: lần dùng đầu cần mạng. Kiểm tra mạng rồi đưa ảnh vào lại; chữ in, tin nhắn và mặt sau chưa được đọc.' });
+  if (ev.unknownIdx && ev.unknownIdx.length) n.push({ k: 'bad', t: `Ảnh ${ev.unknownIdx.map(i => i + 1).join(', ')} không nhận ra là CCCD hay tin nhắn 1414: chụp lại rõ hơn, hoặc nhập tay các ô còn thiếu.` });
+  /* địa chỉ: mã QR, không có thì chữ in "Nơi thường trú" */
+  let a = null, ra = null;
+  if (q && q.address) { d.addrCard = q.address; src.addrCard = 'qr'; a = resolveAddress(q.address); }
+  if (o && o.addrParts && o.addrParts.length) { ra = resolveParts(o.addrParts); if (!a) { d.addrCard = ra.text; src.addrCard = 'ocr'; a = ra.r; } }
+  if (a) {
+    const fromOcr = src.addrCard === 'ocr';
     if (a.codes.length) {
       d.np = a.np; d.ward = VN.nw[a.np][a.codes[0] % 1000]; d.alt = a.codes;
+      const conf = !fromOcr && ra && ra.r.codes.length === 1 && ra.r.codes[0] === a.codes[0];
+      src.np = src.ward = a.codes.length > 1 ? 'pick' : fromOcr && ra.fuzzy ? 'ocr' : (a.how === 'new' ? 'card' : 'conv') + (conf ? '✓' : '');
       if (a.how === 'new') n.push({ k: 'ok', t: `Địa chỉ trên thẻ đã theo xã mới: ${d.ward}.` });
-      else n.push({ k: a.codes.length > 1 || a.how !== 'old' ? '' : 'ok', t: `Địa chỉ cũ (${a.oldWard}) → nay là ${d.ward}, ${VN.np[a.np]}.` });
+      else n.push({ k: a.codes.length > 1 || a.how !== 'old' || fromOcr ? '' : 'ok', t: `Địa chỉ cũ (${a.oldWard}) → nay là ${d.ward}, ${VN.np[a.np]}.` });
       if (a.codes.length > 1) n.push({ k: 'bad', t: 'Xã cũ này được chia cho nhiều xã mới. Chọn đúng xã ở ô Phường/xã (phần "Gợi ý").' });
       if (a.how === 'old-nodist' || a.how === 'ambiguous') n.push({ k: '', t: 'Địa chỉ trên thẻ thiếu cấp huyện: kiểm tra lại xã mới.' });
+      if (fromOcr) n.push({ k: '', t: 'Địa chỉ đọc từ chữ in trên thẻ: kiểm tra lại xã và thôn/xóm.' });
     } else {
-      d.np = a.np; n.push({ k: 'bad', t: 'Chưa xác định được xã mới từ địa chỉ trên thẻ. Chọn tỉnh và phường/xã bằng tay.' });
+      d.np = a.np; src.np = a.np != null ? 'card' : '';
+      n.push({ k: 'bad', t: 'Chưa xác định được xã mới từ địa chỉ trên thẻ. Chọn tỉnh và phường/xã bằng tay.' });
     }
-    const [a1, a2] = splitAddr(a.detail); d.addr1 = a1; d.addr2 = a2;
+    const [a1, a2] = splitAddr(a.detail); d.addr1 = a1; d.addr2 = a2; src.addr1 = a1 ? (fromOcr ? 'ocr' : 'card') : '';
+    d.wardq = a.admin || '';
     if (!a1) n.push({ k: '', t: 'Địa chỉ trên thẻ không có thôn/xóm hoặc số nhà: nhập vào ô Địa chỉ 1.' });
   }
-  const old = S.customers.find(x => x.id && x.id === d.id);
+  const old = S.customers.find(x => x.id && x.id === d.id && x.uid !== S.edit);
   if (old) n.push({ k: 'bad', t: `Khách hàng này đã có trong danh sách (${old.name}). Lưu sẽ thay thông tin cũ.` });
-  return { d, n };
+  return { d, src, n: head.concat(n) };
+}
+function busyLine(ev) {
+  const pend = [...new Set(ev.pending.values())];
+  $('formBusy').hidden = !pend.length;
+  if (!pend.length) { clearInterval(S.busyT); S.busyT = 0; return; }
+  const sec = Math.round((performance.now() - ev.t0) / 1000), loading = Object.values(tessState).includes('loading');
+  $('formBusyText').textContent = (loading ? 'Đang tải bộ đọc chữ (lần đầu cần mạng), ' : 'Đang ') + pend.join(', ') + '… ' + sec + ' giây';
+  if (!S.busyT) S.busyT = setInterval(() => { if (S.ev === ev) busyLine(ev); else { clearInterval(S.busyT); S.busyT = 0; } }, 1000);
+}
+function renderEv(ev) {
+  if (S.ev !== ev) return;
+  const { d, src, n } = compose(ev);
+  applyDraft(d, src);
+  S.notes = n; setWarn(n);
+  busyLine(ev); nameHint(); markReq();
+}
+/* Dừng đọc: giữ những gì đã điền, bỏ phần còn đang đọc. */
+function stopReading() { const ev = S.ev; if (!ev) return; ev.stopped = true; ev.pending.clear(); renderEv(ev); const r = $('recog'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+/* Ảnh không có mã QR: nhận ra là tin nhắn, mặt sau hay mặt trước qua chữ đọc được. */
+function classify(ev, it, text, rot) {
+  const s = parseSMS(text);
+  if (s.isSMS && (s.phones.length || s.id)) { if (!ev.sms) ev.sms = s; return 'sms'; }
+  const z = parseMRZ(text), t = parseCardText(text);
+  if (z && (z.exp || z.dob)) { if (!ev.mrz) ev.mrz = z; if (!ev.backTxt) ev.backTxt = t; it.rot = rot; return 'back'; }
+  if (z && !ev.mrzPart) ev.mrzPart = z;
+  if (t.back >= 1 && (t.issue || t.expiry) && t.back >= t.front) { if (!ev.backTxt) ev.backTxt = t; it.rot = rot; return 'back'; }
+  it.score = Math.max(it.score || 0, t.front);
+  if (!ev.front && t.front >= 3) { ev.front = it; it.rot = rot; return 'front'; }
+  return '';
+}
+/* Mặt trước: cắt đúng thẻ, xoay theo hướng mã QR, đọc chữ tiếng Việt. Không có mã QR thì thử hai chiều. */
+async function readFront(c, rotHint, alive, rotN) {
+  let n = c, turned = false;
+  try { const r = SB().normalize ? SB().normalize(c) : null; if (r && r.canvas) { n = r.canvas; turned = !!r.turned; } } catch (e) {}
+  const first = rotN != null ? rotN : rotHint == null ? null : (rotHint + (turned ? 90 : 0)) % 360;
+  const land = n.width >= n.height, ok = r => land ? r % 180 === 0 : r % 180 === 90;
+  const order = first != null && ok(first) ? [first, (first + 180) % 360] : land ? [0, 180] : [90, 270];
+  let best = null;
+  for (const r of order) {
+    if (!alive()) return null;
+    const t = parseCardText(await ocr(n, r, 'vie', 1800, true));
+    const sc = t.front + (t.name ? 2 : 0) + (t.id ? 1 : 0) + (t.dob ? 1 : 0);
+    if (!best || sc > best.sc) best = { t, sc };
+    if (t.front >= 3 && (t.name || t.id || t.dob)) break;
+  }
+  return best && best.sc >= 4 ? best.t : null;
+}
+async function readRest(ev, items, eng) {
+  const alive = () => S.ev === ev && !ev.stopped;
+  const upd = () => { if (alive()) renderEv(ev); };
+  const task = async (label, fn) => { if (!alive()) return; const key = {}; ev.pending.set(key, label); upd(); try { await fn(); } catch (e) { console.warn(e); } finally { ev.pending.delete(key); upd(); } };
+  let frontJob = null;
+  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front ? ev.qrRotN : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0); }); };
+  if (ev.front) startFront(ev.front);
+  const hold = {}; if (!ev.qr) ev.pending.set(hold, 'đọc chữ in trên thẻ');   // còn chờ xem ảnh nào là mặt trước
+  const cands = [];
+  const jobs = items.filter(it => it !== ev.front).map(it => task(isShot(it.c) ? 'đọc tin nhắn' : isCard(it.c) ? 'đọc mặt sau' : 'đọc ảnh', async () => {
+    const portrait = it.c.height > it.c.width;
+    let text = await eng(it, 0); if (text == null || !alive()) return;
+    let k = classify(ev, it, text, 0);
+    ev.times[it.i] = Math.round(performance.now() - ev.t0);
+    /* thẻ chụp dọc hoặc ngược: xoay rồi đọc lại khi thấy dấu hiệu dòng mã, khi gần như không đọc được chữ, hoặc thẻ đang dựng đứng */
+    const flat = text.replace(/\s+/g, '');
+    if (!k && isCard(it.c) && (portrait || /<<|VNM|IDV/i.test(flat) || flat.length < 60)) {
+      for (const rot of portrait ? [270, 90] : [180]) {
+        text = await eng(it, rot); if (text == null || !alive()) return;
+        if ((k = classify(ev, it, text, rot))) break;
+      }
+    }
+    if (k === 'front') startFront(it);
+    if (!k) cands.push(it);
+  }));
+  await Promise.all(jobs);
+  if (!frontJob && !ev.qr && cands.length) {
+    const it = cands.slice().sort((a, b) => (b.score || 0) - (a.score || 0) || isCard(b.c) - isCard(a.c))[0];
+    it.rot = null; startFront(it);
+  }
+  ev.pending.delete(hold); upd(); if (!alive()) return;
+  if (frontJob) await frontJob;
+  ev.unknownIdx = cands.filter(it => !(ev.ocr && it === ev.ocrFrom)).map(it => it.i).sort((a, b) => a - b);
+  ev.times.done = Math.round(performance.now() - ev.t0);
 }
 async function addFromCanvases(canvases) {
-  if (!canvases.length) return;
+  if (!canvases.length) { busyMsg(''); return; }
+  canvases = canvases.map(c => fit(c, WORK_MAX));
+  const ev = newEv(); S.ev = ev;
   $('fromScan').disabled = $('fromFiles').disabled = true;
-  try { const r = await analyze(canvases); const { d, n } = draftFrom(r); openForm(d, n); }
-  catch (e) { busyMsg(''); toast('Không đọc được ảnh: ' + (e && e.message || e)); }
-  finally { $('fromFiles').disabled = false; updateScanBtn(); }
+  try {
+    const items = canvases.map((c, i) => ({ c, i, rot: null }));
+    const engP = new Map();
+    const eng = (it, rot) => { const k = it.i + ':' + rot; if (!engP.has(k)) engP.set(k, ocr(it.c, rot, 'eng').catch(() => { ev.ocrFail = true; return null; })); return engP.get(k); };
+    items.filter(it => isShot(it.c)).forEach(it => eng(it, 0));   // tin nhắn: bắt đầu đọc ngay, song song với tìm mã QR
+    getOCR('vie').catch(() => {});
+    /* Tìm mã QR xoay vòng giữa các ảnh: hai vùng giống mã QR nhất của mỗi ảnh, rồi cả ảnh, rồi các vùng còn lại.
+       Không biết trước ảnh nào là mặt trước, nên không để một ảnh mặt sau ngốn hết thời gian. */
+    const order = [...items.filter(it => !isShot(it.c)), ...items.filter(it => isShot(it.c))], plans = [];
+    const hit = (it, q) => { ev.qr = q.data; ev.qrRot = q.rot; ev.front = it; };
+    busyMsg('Đang tìm mã QR…');
+    if (typeof jsQR === 'function') {
+      for (const it of order) { await tick(); if (S.ev !== ev) return; plans.push({ it, cands: qrCandidates(it.c).slice(0, 10) }); }
+      const tryRank = async r => { for (const pl of plans) { const w = pl.cands[r]; if (!w) continue; await tick(); if (S.ev !== ev) return true; const q = qrWindow(pl.it.c, w.x, w.y, w.ws); if (q) { hit(pl.it, q); return true; } } return false; };
+      let done = await tryRank(0) || await tryRank(1);
+      for (const pl of plans) { if (done) break; await tick(); if (S.ev !== ev) return; const q = qrWhole(pl.it.c); if (q) { hit(pl.it, q); done = true; } }
+      for (let r = 2; r < 10 && !done; r++) done = await tryRank(r);
+      for (const pl of plans) {
+        if (done) break; if (isShot(pl.it.c)) continue;
+        await tick(); if (S.ev !== ev) return;
+        const q = qrCardCorners(pl.it.c); if (q) { ev.qr = q.data; ev.qrRot = null; ev.qrRotN = q.rot; ev.front = pl.it; done = true; }
+      }
+      if (S.ev !== ev) return;
+    }
+    busyMsg('');
+    if (S.ev !== ev) return;
+    ev.times.qr = Math.round(performance.now() - ev.t0);
+    openForm(null, ev);   // hiện ngay những gì đã có; chữ in, tin nhắn, mặt sau điền tiếp khi đọc xong
+    await readRest(ev, items, eng);
+    if (S.ev === ev && !ev.stopped) {
+      renderEv(ev);
+      const { need } = needList();
+      toast(need.length ? `Đọc xong. Còn ${need.length} ô cần nhập tay: ${need.map(f => FLABEL[f]).join(', ')}.` : 'Đọc xong: đã đủ các ô bắt buộc.', null, need.length ? 6000 : 3000);
+    }
+  } catch (e) { busyMsg(''); toast('Không đọc được ảnh: ' + (e && e.message || e)); }
+  finally { $('fromFiles').disabled = false; updateScanBtn(); if (S.ev === ev) renderEv(ev); }
 }
 async function smsIntoForm(text) {
-  const s = parseSMS(text); const n = S.draftNotes.filter(w => !/tin nhắn|điện thoại|thuê bao/i.test(w.t));
-  if (!s.phones.length) n.push({ k: 'bad', t: 'Không thấy số thuê bao trong tin nhắn.' });
-  else {
-    F('phone').value = s.phones[0];
-    n.push({ k: s.phones.length > 1 ? '' : 'ok', t: s.phones.length > 1 ? `Tin nhắn có ${s.phones.length} số: ${s.phones.join(', ')}. Đang chọn số đầu.` : 'Đã lấy số điện thoại từ tin nhắn.' });
-  }
-  const id = F('id').value.replace(/\D/g, '');
-  if (s.id && id && s.id !== id) n.push({ k: 'bad', t: 'Số giấy tờ trong tin nhắn khác số CCCD đang nhập.' });
-  if (s.dob && F('dob').value && s.dob !== F('dob').value) n.push({ k: 'bad', t: `Ngày sinh trong tin nhắn (${dmy(s.dob)}) khác ngày sinh đang nhập.` });
-  if (s.name && F('name').value && enName(F('name').value) !== s.name) n.push({ k: 'bad', t: `Họ tên trong tin nhắn (${s.name}) khác họ tên đang nhập.` });
-  S.draftNotes = n; setWarn(n);
+  const s = parseSMS(text);
+  if (!s.phones.length) { toast('Không thấy số thuê bao trong tin nhắn.'); return; }
+  if (S.ev) { S.ev.sms = s; S.touched.delete('phone'); renderEv(S.ev); return; }
+  /* đang sửa khách đã lưu: chỉ thay số điện thoại và báo chỗ lệch */
+  F('phone').value = s.phones[0]; S.touched.add('phone'); setSrc('phone', 'sms');
+  const n = [{ k: 'ok', t: 'Đã lấy số điện thoại từ tin nhắn 1414.' }], id = F('id').value.replace(/\D/g, ''), dob = F('dob').value, nm = F('name').value;
+  if (s.phones.length > 1) n[0] = { k: '', t: `Tin nhắn có ${s.phones.length} số thuê bao: ${s.phones.join(', ')}. Đang chọn số đầu, sửa nếu cần.` };
+  if (s.id && id && s.id !== id) n.push({ k: 'bad', t: `Số giấy tờ trong tin nhắn (${mask(s.id, 3, 3)}) khác số CCCD trên thẻ. Kiểm tra lại tin nhắn có đúng của khách này không.` });
+  if (s.dob && dob && s.dob !== dob) n.push({ k: 'bad', t: `Ngày sinh trong tin nhắn (${dmy(s.dob)}) khác trên thẻ (${dmy(dob)}).` });
+  if (s.name && nm && enName(nm) !== s.name) n.push({ k: 'bad', t: `Họ tên trong tin nhắn (${s.name}) khác trên thẻ.` });
+  setWarn(n); markReq();
 }
 
 /* ---------- xuất & reset ---------- */
@@ -12647,6 +13353,8 @@ async function exportXlsx() {
     $('xlsBtn').textContent = 'Đang tạo file…';
     const T = await openTemplate(bytes.slice ? bytes.slice(0) : bytes);
     const { blob, problems } = await buildWorkbook(T, S.customers);
+    const noMark = S.customers.filter(c => nameIssue(c.name) && !c.nameOk);
+    if (noMark.length) problems.unshift(`${noMark.length} khách tên chưa có dấu (${noMark.slice(0, 3).map(c => c.name).join(', ')}${noMark.length > 3 ? '…' : ''}). Bấm Sửa để sửa tên có dấu rồi xuất lại.`);
     problems.forEach(p => { const d = document.createElement('div'); d.className = 'wmsg'; d.textContent = p; box.appendChild(d); });
     const d = new Date(), z = x => String(x).padStart(2, '0');
     const name = `CIF-KH-moi-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.xlsx`;
@@ -12678,30 +13386,41 @@ $('forgotYes').onclick = async () => { await Vault.wipe(); Object.assign(S, { cu
 $('lockBtn').onclick = () => lockNow('Đã khóa.');
 $('tplBtn').onclick = () => $('tplFile').click();
 $('tplFile').onchange = e => { chooseTemplate(e.target.files[0]); e.target.value = ''; };
-$('fromManual').onclick = () => openForm({ job: 'Khác' }, [{ k: '', t: 'Nhập tay: điền các ô có dấu *.' }]);
-$('fromFiles').onclick = () => $('cifFiles').click();
+$('fromManual').onclick = () => openForm(null, newEv(true));
+$('fromFiles').onclick = () => { warmOCR(); $('cifFiles').click(); };   // tải sẵn bộ đọc chữ trong lúc chọn ảnh
 $('cifFiles').onchange = async e => {
   const files = Array.from(e.target.files || []); e.target.value = '';
   const cs = []; for (const f of files) { try { cs.push(await canvasFromImage(f)); } catch (x) {} }
   addFromCanvases(cs);
 };
-$('fromScan').onclick = async () => { if (!SB().canvases) return; busyMsg('Đang lấy ảnh từ mục Quét…'); addFromCanvases(await SB().canvases()); };
+$('fromScan').onclick = async () => { if (!SB().canvases) return; busyMsg('Đang lấy ảnh từ mục Quét…'); warmOCR(); addFromCanvases(await SB().canvases()); };
 $('fSave').onclick = saveForm;
-$('fCancel').onclick = () => { $('cifForm').hidden = true; S.edit = null; };
+$('fCancel').onclick = closeForm;
+$('stopRead').onclick = stopReading;
 $('fSmsImg').onclick = () => $('fSmsFile').click();
 $('fSmsFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { busyMsg('Đang đọc ảnh tin nhắn…'); $('fSmsImg').disabled = true; const t = await ocr(await canvasFromImage(f)); await smsIntoForm(t); }
+  try { busyMsg('Đang đọc ảnh tin nhắn…'); $('fSmsImg').disabled = true; const t = await ocr(await canvasFromImage(f), 0, 'eng'); await smsIntoForm(t); }
   catch (x) { toast('Không đọc được ảnh tin nhắn (cần mạng lần đầu để tải bộ đọc chữ). Hãy dán nội dung tin nhắn.'); }
   finally { busyMsg(''); $('fSmsImg').disabled = false; }
 };
 F('sms').addEventListener('input', () => { if (F('sms').value.trim().length > 15) smsIntoForm(F('sms').value); });
-F('prov').onchange = () => fillWard(F('prov').value === '' ? null : +F('prov').value, '', S.alt);
-F('noexp').onchange = () => { F('expiry').disabled = F('noexp').checked; if (F('noexp').checked) F('expiry').value = ''; };
+/* ghi nhận ô người dùng tự sửa trước khi các xử lý khác chạy (pha capture) */
+['input', 'change'].forEach(t => $('cifForm').addEventListener(t, e => touch(e.target), true));
+F('prov').onchange = () => { fillWard(F('prov').value === '' ? null : +F('prov').value, '', S.alt); wardSum(); fullAddr(); markReq(); };
+F('ward').addEventListener('change', () => { wardSum(); fullAddr(); });
+F('addr2').addEventListener('input', fullAddr);
+F('wardq').addEventListener('input', () => { clearTimeout(wardT); wardT = setTimeout(() => wardSearch(false), 120); });
+F('wardq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(wardT); wardSearch(true); if (!$('wardList').hidden && wardRes.length) pickWard(wardRes[0]); } else if (e.key === 'Escape') closeWardList(); });
+$('wardList').addEventListener('click', e => { const b = e.target.closest('.witem'); if (b) pickWard(wardRes[+b.dataset.i]); });
+F('noexp').onchange = () => { F('expiry').disabled = F('noexp').checked; if (F('noexp').checked) F('expiry').value = ''; markReq(); };
 F('addr1').addEventListener('input', countAddr);
+F('dob').addEventListener('change', () => { if (S.ev) renderEv(S.ev); });
 F('issue').addEventListener('change', () => {
-  const iss = F('issue').value; F('place').value = placeFor(iss);
+  if (S.ev) { renderEv(S.ev); return; }   // nơi cấp và hạn thẻ tính lại theo ngày cấp mới (ô chưa bị sửa tay)
+  const iss = F('issue').value; if (!S.touched.has('place') || S.edit) F('place').value = placeFor(iss);
   if (!F('expiry').value && !F('noexp').checked) { const e = expiryFor(F('dob').value, iss); if (e === 'none') { F('noexp').checked = true; F('expiry').disabled = true; } else if (e) F('expiry').value = e; }
+  markReq();
 });
 $('xlsBtn').onclick = exportXlsx;
 $('resetBtn').onclick = () => {
@@ -12710,11 +13429,11 @@ $('resetBtn').onclick = () => {
   $('resetBox').hidden = false; $('resetBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 $('resetNo').onclick = () => { $('resetBox').hidden = true; };
-$('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastExport = S.lastChange; await Vault.putJSON('state', { customers: [], tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport }); $('resetBox').hidden = true; $('cifForm').hidden = true; renderList(); toast('Đã xóa toàn bộ danh sách khách hàng.'); };
+$('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastExport = S.lastChange; await Vault.putJSON('state', { customers: [], tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport }); $('resetBox').hidden = true; closeForm(); renderList(); toast('Đã xóa toàn bộ danh sách khách hàng.'); };
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
 
 /* dùng cho kiểm thử */
-window.__cif = { qrFrom, resolveAddress, parseQR, parseSMS, parseMRZ, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode };
+window.__cif = { searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
 })();
 
 </script>
