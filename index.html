@@ -370,7 +370,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 20:31</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 23:17</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -12779,7 +12779,17 @@ function qrCardCorners(c) {
 }
 /* Mã QR hơi mờ (chụp xa, rung tay, lóa): góc trên bên phải của thẻ (thẻ lộn ngược thì góc dưới bên trái), phóng to 3 lần rồi lấy
    ngưỡng theo vùng cỡ gần hai ô của mã (mã QR trên CCCD rộng khoảng 13% chiều ngang thẻ, 41–49 ô). Chạy nền, sau khi đã đọc chữ in. */
+/* Tìm mã QR phóng to rất tốn sức máy (tới 72 lần thử giải mã trên ảnh 1500x1500). Thẻ nào mã QR còn đọc được thì
+   ra trong khoảng 1-2 giây; ảnh nào mã mờ hẳn thì thử bao nhiêu cũng không ra. Nên đặt hạn thời gian chung cho cả
+   lần quét: hết hạn thì thôi, dành máy cho việc đọc chữ. */
+let qrBudget = 0, qrSpent = 0, qrAt = 0;
+function setQrBudget(ms) { qrBudget = ms || 0; qrSpent = 0; }
+function qrBudgetLeft() { return !qrBudget || qrSpent + (qrAt ? performance.now() - qrAt : 0) < qrBudget; }
 async function qrCardHard(c, alive, rot) {
+  const t = performance.now(); qrAt = t;
+  try { return await qrCardHard__(c, alive, rot); } finally { qrSpent += performance.now() - t; qrAt = 0; }
+}
+async function qrCardHard__(c, alive, rot) {
   let n = null; try { const r = SB().normalize ? SB().normalize(c) : null; n = r && r.canvas; } catch (e) {}
   if (!n) return null;
   const W = n.width, H = n.height;
@@ -12788,12 +12798,13 @@ async function qrCardHard(c, alive, rot) {
     for (const tf of [0.38, 0.46]) {
       const t = Math.round(Math.min(W, H) * tf), x = cx1 ? W - t : 0, y = cy1 ? H - t : 0;
       for (const zoom of [4, 3, 5]) {
+        if (!qrBudgetLeft()) return null;
         const out = Math.min(1500, Math.round(t * zoom)), c2 = document.createElement('canvas'); c2.width = c2.height = out;
         const g = c2.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(n, x, y, t, t, 0, 0, out, out);
         const px = g.getImageData(0, 0, out, out).data; dropCanvas(c2);
         if (zoom === 4) { const q0 = qrRead(px, out, out, 'attemptBoth'); if (q0) return q0; }
         for (const [m, C] of [[1, 6], [1, 4], [1, 2], [0.7, 6], [1.2, 6]]) {
-          await tick(); if (alive && !alive()) return null;
+          await tick(); if ((alive && !alive()) || !qrBudgetLeft()) return null;
           /* bán kính lấy ngưỡng ≈ 2 ô của mã QR (mã trên CCCD rộng khoảng 13% chiều ngang thẻ, 41–49 ô) */
           const q = qrRead(adaptBin(px, out, out, C, Math.max(3, Math.round(0.005 * W * (out / t) * m))), out, out, 'dontInvert');
           if (q) return q;
@@ -12805,7 +12816,7 @@ async function qrCardHard(c, alive, rot) {
 }
 /* ---------- đọc chữ: tiếng Việt cho chữ in trên thẻ, tiếng Anh cho tin nhắn và dòng mã mặt sau ---------- */
 const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-const tess = {}; let tessLib = null;
+const tess = {}, qWait = {}; let tessLib = null;   // tess: thứ tiếng -> danh sách bộ đọc; qWait: việc đang chờ bộ đọc rảnh
 const LANG_PATH = { vie: 'https://tessdata.projectnaptha.com/4.0.0_fast' };
 /* 'num': vẫn bộ chữ tiếng Anh nhưng đặt riêng cho chữ số in nhỏ (ngày cấp ở mặt sau): tìm chữ rải rác, chỉ nhận chữ số và dấu gạch chéo */
 const LANG_BASE = { num: 'eng' };
@@ -12821,11 +12832,18 @@ function canWasm() {   // bộ đọc chữ cần WebAssembly và Web Worker; kh
   return wasmOK;
 }
 function ocrDown(why) { ocrWhy = why; ocrDownUntil = Date.now() + 60000; }
-function getOCR(lang) {
-  lang = lang || 'eng';
-  if (tess[lang]) return tess[lang];
-  if (!canWasm()) { ocrWhy = 'blocked'; return Promise.reject(new Error('blocked')); }
-  if (Date.now() < ocrDownUntil) return Promise.reject(new Error(ocrWhy || 'down'));
+/* Một bộ đọc chỉ xử lý được một ảnh tại một thời điểm. Máy nhiều lõi thì mở thêm bộ để đọc nhiều ảnh cùng lúc
+   (mặt trước, mặt sau, tin nhắn chạy song song thay vì nối đuôi). Mỗi bộ tốn RAM riêng nên chỉ mở thêm khi
+   đang thực sự cần, và máy ít lõi hoặc ít RAM vẫn chỉ dùng một bộ như trước. */
+function poolMax() {
+  if (window.__ocrPool) return Math.max(1, Math.min(4, +window.__ocrPool));
+  const c = navigator.hardwareConcurrency || 2, m = navigator.deviceMemory;
+  if (m && m < 2) return 1;
+  return c >= 6 ? 3 : c >= 2 ? 2 : 1;
+}
+function slotList(lang) { return tess[lang] || (tess[lang] = []); }
+function mkSlot(lang) {
+  const L = slotList(lang);
   tessState[lang] = 'loading';
   const make = (async () => {
     if (!tessLib) tessLib = (window.Tesseract ? Promise.resolve() : loadScript(TESS_SRC)).catch(e => { tessLib = null; throw e; });
@@ -12838,11 +12856,44 @@ function getOCR(lang) {
     try { await w.setParameters(Object.assign({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }, LANG_PARAMS[lang] || {})); } catch (e) {}
     return w;
   })();
-  tess[lang] = withTimeout(make, 60000, 'load').then(w => { tessState[lang] = 'ready'; return w; }, e => {
-    delete tess[lang]; delete tessState[lang]; make.then(w => w.terminate()).catch(() => {});
+  const s = { busy: false };
+  s.p = withTimeout(make, 60000, 'load').then(w => { tessState[lang] = 'ready'; return w; }, e => {
+    dropSlot(lang, s); make.then(w => w.terminate()).catch(() => {});
     ocrDown(navigator.onLine === false ? 'offline' : 'load'); throw e;
   });
-  return tess[lang];
+  L.push(s);
+  return s;
+}
+function dropSlot(lang, s) {
+  const L = slotList(lang), i = L.indexOf(s);
+  if (i >= 0) L.splice(i, 1);
+  if (!L.length) delete tessState[lang];
+  const q = qWait[lang];
+  if (q && q.length) { const n = mkSlot(lang); n.busy = true; q.shift()(n); }   // đừng để việc đang chờ bị treo
+}
+/* Trần cho tổng số bộ đọc của mọi thứ tiếng: mỗi bộ giữ bộ nhớ riêng, mở nhiều quá thì iPhone tắt tab giữa lúc quét.
+   Thứ tiếng nào chưa có bộ nào thì vẫn luôn được mở một bộ, không thì việc đang chờ sẽ treo. */
+function slotTotal() { return Object.keys(tess).reduce((a, l) => a + tess[l].length, 0); }
+function takeSlot(lang) {
+  const L = slotList(lang), f = L.find(s => !s.busy);
+  if (f) { f.busy = true; return Promise.resolve(f); }
+  if (!canWasm()) { ocrWhy = 'blocked'; return Promise.reject(new Error('blocked')); }
+  if (!L.length && Date.now() < ocrDownUntil) return Promise.reject(new Error(ocrWhy || 'down'));
+  if (!L.length || (L.length < poolMax() && slotTotal() < poolMax() + 2)) { const s = mkSlot(lang); s.busy = true; return Promise.resolve(s); }
+  return new Promise(res => (qWait[lang] = qWait[lang] || []).push(res));
+}
+function freeSlot(lang, s) {
+  const q = qWait[lang];
+  if (q && q.length && slotList(lang).includes(s)) { q.shift()(s); return; }   // giao luôn cho việc đang chờ, giữ nguyên busy
+  s.busy = false;
+}
+function getOCR(lang) {
+  lang = lang || 'eng';
+  const L = slotList(lang);
+  if (L.length) return L[0].p;
+  if (!canWasm()) { ocrWhy = 'blocked'; return Promise.reject(new Error('blocked')); }
+  if (Date.now() < ocrDownUntil) return Promise.reject(new Error(ocrWhy || 'down'));
+  return mkSlot(lang).p;
 }
 function warmOCR() { if (canWasm()) ['eng', 'vie'].forEach(l => getOCR(l).catch(() => {})); }
 /* chan 'max': lấy kênh sáng nhất thay cho độ sáng chung, nền hoa văn xanh/vàng của thẻ gần như trắng hẳn, chữ đen vẫn đậm. */
@@ -12880,14 +12931,17 @@ function prepOCR(src, rot, max, up, chan) {
 }
 async function ocr(canvas, rot, lang, max, up, chan) {
   const __t = performance.now();
-  const w = await getOCR(lang);
-  let r;
+  const s = await takeSlot(lang);
+  let w, r;
+  try { w = await s.p; } catch (e) { freeSlot(lang, s); throw e; }
   try { r = await withTimeout(w.recognize(prepOCR(canvas, rot, max, up, chan), {}, { text: true, blocks: false, hocr: false, tsv: false }), 45000, 'slow'); }
-  catch (e) {   // bộ đọc bị treo: bỏ, lần sau tạo lại
-    if (tess[lang]) { const p = tess[lang]; delete tess[lang]; delete tessState[lang]; p.then(x => x.terminate()).catch(() => {}); }
+  catch (e) {   // bộ đọc bị treo: bỏ hẳn bộ đó, lần sau tạo lại
+    dropSlot(lang, s);
+    w.terminate && w.terminate().catch(() => {});
     if (e && e.message === 'slow') ocrDown('slow');
     throw e;
   }
+  freeSlot(lang, s);
   if (window.__ocrLog) window.__ocrLog.push({ lang, max, up, chan: chan || 'grey', px: canvas.width + 'x' + canvas.height, ms: Math.round(performance.now() - __t) });
   return ((r && r.data && r.data.text) || '').normalize('NFC');
 }
@@ -13533,7 +13587,7 @@ async function shareTemplate() {
     }
   } catch (e) { console.warn(e); }
 }
-function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
+function stopOCR() { for (const l of Object.keys(tess)) { const L = tess[l]; delete tess[l]; delete tessState[l]; delete qWait[l]; L.forEach(s => s.p.then(w => w.terminate()).catch(() => {})); } }
 function lockNow(msg) {
   LOCK.shown = null; LOCK.pinShown = false; lastPin = ''; Bio.pend = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
   clearTimeout(warmT); stopOCR();
@@ -14402,16 +14456,23 @@ async function readIssueBack(it, alive, dob, exp, want) {
     [180, 0.32, 0.09, 0.57, 0.19, 'min', 'num', 2400, 8]
   ];
   const votes = new Map(); let top = '', n = 0;
-  for (const [rot, x0, y0, x1, y1, chan, lang, max, up] of (want ? plans.slice(0, 3) : plans)) {   // đã biết ngày cấp: chỉ đọc vài kiểu nhẹ để đối chiếu
+  const list = want ? plans.slice(0, 3) : plans;   // đã biết ngày cấp: chỉ đọc vài kiểu nhẹ để đối chiếu
+  const W = Math.max(1, Math.min(3, poolMax()));
+  for (let i = 0; i < list.length; i += W) {
     if (!alive()) break;
-    const z = cardZone(c, rot, x0, y0, x1, y1);
-    let t = ''; try { t = await ocr(z, 0, lang, max, up, chan); } catch (e) {}
-    dropCanvas(z);
+    /* chạy mấy kiểu cùng một lúc cho nhanh, nhưng vẫn xét kết quả theo đúng thứ tự kiểu như khi chạy lần lượt */
+    const texts = await Promise.all(list.slice(i, i + W).map(async ([rot, x0, y0, x1, y1, chan, lang, max, up]) => {
+      const z = cardZone(c, rot, x0, y0, x1, y1);
+      let t = ''; try { t = await ocr(z, 0, lang, max, up, chan); } catch (e) {}
+      dropCanvas(z); return t;
+    }));
     if (!alive()) break;
-    for (const d of issueDates(t, dob, exp)) votes.set(d, (votes.get(d) || 0) + 1);
-    if (want) { if (votes.has(want)) return want; continue; }
-    top = ''; n = 0; for (const [d, m] of votes) if (m > n) { n = m; top = d; }
-    if (n >= 2) return top;
+    for (const t of texts) {
+      for (const d of issueDates(t, dob, exp)) votes.set(d, (votes.get(d) || 0) + 1);
+      if (want) { if (votes.has(want)) return want; continue; }
+      top = ''; n = 0; for (const [d, m] of votes) if (m > n) { n = m; top = d; }
+      if (n >= 2) return top;
+    }
   }
   return want ? '' : (n >= 1 ? top : '');
 }
@@ -14421,17 +14482,21 @@ async function readRest(ev, items, eng) {
   const task = async (label, fn) => { if (!alive()) return; const key = {}; ev.pending.set(key, label); upd(); try { await fn(); } catch (e) { console.warn(e); } finally { ev.pending.delete(key); upd(); } };
   let frontJob = null;
   const refFn = () => ({ name: (ev.mrz && ev.mrz.name) || (ev.sms && ev.sms.name) || (ev.qr && ev.qr.name) || '', id: (ev.qr && ev.qr.id) || (ev.mrz && ev.mrz.id) || (ev.sms && ev.sms.id) || '', dob: (ev.qr && ev.qr.dob) || (ev.mrz && ev.mrz.dob) || '', expiry: (ev.qr && ev.qr.expiry) || (ev.mrz && ev.mrz.exp) || '' });
-  /* Mặt trước: thử đọc kỹ mã QR trước (mã QR cho đủ và đúng mọi ô), nếu ra thì khỏi phải đọc chữ in nữa. */
+  /* Mặt trước: tìm kỹ mã QR và đọc chữ in cùng một lúc. Tìm mã QR chạy trên luồng chính, đọc chữ chạy trong bộ đọc
+     riêng, nên hai việc không phải chờ nhau. Mã QR ra trước thì các ô của nó thắng và việc đọc chữ dừng giữa đường. */
   const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => {
-    if (!ev.qr && !isShot(it.c) && alive()) {
+    const qrJob = !ev.qr && !isShot(it.c) && alive() ? (async () => {
       let q = null; try { q = await qrCardHard(it.c, alive, null); } catch (e) {}
-      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, null); } catch (e) {} if (big) dropCanvas(big); }
+      if (!q && it.src && alive() && qrBudgetLeft()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, null); } catch (e) {} if (big) dropCanvas(big); }
       if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } upd(); }
-    }
+    })() : null;
     if (!alive()) return;   // đã đủ thông tin và dừng sớm
+    /* mã QR đã cho tên và địa chỉ thì chữ in không cần đọc nữa */
+    const liveTxt = () => alive() && !(ev.qr && ev.qr.side !== 'back' && ev.qr.name && ev.qr.address);
     let r = null;
-    try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null, refFn, m => { if (alive()) { ev.ocr = m; ev.ocrFrom = it; upd(); } }, ev.qr); } catch (e) {}
-    if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; }
+    try { r = await readFront(it.c, it.rot != null ? it.rot : null, liveTxt, null, refFn, m => { if (liveTxt()) { ev.ocr = m; ev.ocrFrom = it; upd(); } }, ev.qr); } catch (e) {}
+    if (r && alive() && !ev.ocr) { ev.ocr = r; ev.ocrFrom = it; }
+    if (qrJob) await qrJob;
     ev.times.front = Math.round(performance.now() - ev.t0);
   }); };
   if (ev.front) startFront(ev.front);
@@ -14530,7 +14595,7 @@ async function addFromCanvases(canvases) {
   canvases = canvases.map(c => fit(c, WORK_MAX));
   const parts = [];
   canvases.forEach((c, n) => { const ps = splitSheet(c); ps.forEach((pc, m) => parts.push({ c: pc, sheet: ps.length > 1, label: canvases.length > 1 || ps.length > 1 ? 'Ảnh ' + (n + 1) + (ps.length > 1 ? ' (phần ' + (m + 1) + ')' : '') : 'Ảnh' })); });
-  const ev = newEv(); S.ev = ev;
+  const ev = newEv(); S.ev = ev; setQrBudget(4000);
   $('fromScan').disabled = $('fromFiles').disabled = true;
   try {
     const items = parts.map((p, i) => ({ c: p.c, i, rot: null, label: p.label, sheet: p.sheet, src: p.c.srcFile || null }));
@@ -14799,7 +14864,7 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 prepLock().catch(() => {});   // chuẩn bị sẵn ngay khi mở trang, để chạm vào tab là hỏi khuôn mặt được luôn
 
 /* dùng cho kiểm thử */
-window.__cif = { okAddrWord, provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
+window.__cif = { okAddrWord, provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S, poolMax, pool: () => Object.keys(tess).map(l => l + ':' + tess[l].length).join(' ') };
 })();
 
 </script>
