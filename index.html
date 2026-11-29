@@ -267,6 +267,9 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .nhint{font-size:12.5px;color:var(--danger);font-weight:600}
 .chk.small{min-height:34px;font-size:13.5px;font-weight:500}
 .optbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.optfix{border:1px dashed var(--line);border-radius:12px;padding:8px 12px;align-items:end}
+.optfix .hint{margin:0 0 6px;font-size:12px}
+@media (max-width:560px){.optfix.fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 .optbox summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);min-height:36px;display:flex;align-items:center}
 .optbox[open] summary{margin-bottom:10px}
 .formbusy{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
@@ -535,7 +538,7 @@ body.camopen{overflow:hidden}
           <button class="btn" id="fromManual">Nhập tay</button>
         </div>
         <input type="file" id="cifFiles" accept="image/*" multiple hidden>
-        <p class="hint">Quét bằng camera: đưa mặt trước vào khung, ứng dụng tự chụp khi đọc được mã QR; lật thẻ rồi bấm chụp mặt sau. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414 (hoặc một trang A4 ghép sẵn), theo thứ tự bất kỳ.</p>
+        <p class="hint">Quét bằng camera: đưa mặt trước vào khung, ứng dụng tự chụp khi đọc được mã QR; lật thẻ rồi bấm chụp mặt sau. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414, ảnh chụp màn hình thông tin CCCD (Zalo, VNeID) hoặc một trang A4 ghép sẵn, theo thứ tự bất kỳ; ô nào thiếu sẽ lấy từ ảnh khác.</p>
         <div class="cifbusy" id="cifBusy" aria-live="polite"></div>
         <p class="hint" id="ocrState"></p>
       </div>
@@ -565,6 +568,10 @@ body.camopen{overflow:hidden}
             <div class="fld req full"><label for="f_job">Nghề nghiệp<span class="star" aria-hidden="true"> *</span> <span class="src" id="s_job"></span></label><select id="f_job" aria-required="true"></select><div class="err"></div></div>
           </div>
         </fieldset>
+        <div class="optfix fgrid">
+          <div class="fld half"><label for="f_oldid">Số CMND cũ <span class="lab2">nếu có</span> <span class="src" id="s_oldid"></span></label><input id="f_oldid" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="9 hoặc 12 số"><div class="err"></div></div>
+          <p class="hint half">Tự lấy từ mã QR hoặc ảnh thông tin CCCD (Zalo, VNeID) nếu có.</p>
+        </div>
         <div class="warns notes" id="fNotes"></div>
 
         <details class="optbox" id="cardBox">
@@ -584,7 +591,6 @@ body.camopen{overflow:hidden}
           <summary>Thông tin thêm (không bắt buộc)</summary>
           <div class="fgrid">
             <div class="fld full"><label for="f_card">Địa chỉ trên thẻ</label><input id="f_card" readonly></div>
-            <div class="fld"><label for="f_oldid">Số CMND cũ</label><input id="f_oldid" inputmode="numeric" autocomplete="off" maxlength="12"><div class="err"></div></div>
             <div class="fld"><label for="f_email">Email</label><input id="f_email" type="email" maxlength="35" autocomplete="off"><div class="err"></div></div>
             <div class="fld full"><label for="f_sms">Tin nhắn 1414 (dán vào nếu không có ảnh)</label><textarea id="f_sms" placeholder="Thue bao: 09…, da xac thuc …"></textarea></div>
           </div>
@@ -1233,19 +1239,184 @@ function detectQuad(img, w, h) {
     }
   }
   /* Nothing found, or only something small (maybe the photo or a band inside a card): try straight edges. */
+  let pick = best ? best.pts : null;
   if (!best || best.frac < 0.12) {
     const hq = houghCard(ch, w, h);
     if (hq) {
-      if (!best) return hq;
-      const c = best.pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
-      let qa = 0; for (let k = 0; k < 4; k++) { const u = hq[k], v = hq[(k + 1) % 4]; qa += u[0] * v[1] - v[0] * u[1]; }
-      const sg = qa > 0 ? 1 : -1;
-      const inside = [0, 1, 2, 3].every(k => { const u = hq[k], v = hq[(k + 1) % 4]; return sg * ((v[0] - u[0]) * (c[1] - u[1]) - (v[1] - u[1]) * (c[0] - u[0])) >= 0; });
-      if (inside) return hq;
+      if (!best) pick = hq;
+      else {
+        const c = best.pts.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+        if (insideQuad(hq, c)) pick = hq;
+      }
     }
   }
-  return best ? best.pts : null;
+  return textureCheck(img, w, h, pick);
 }
+function insideQuad(q, c) {
+  let qa = 0; for (let k = 0; k < 4; k++) { const u = q[k], v = q[(k + 1) % 4]; qa += u[0] * v[1] - v[0] * u[1]; }
+  const sg = qa > 0 ? 1 : -1;
+  return [0, 1, 2, 3].every(k => { const u = q[k], v = q[(k + 1) % 4]; return sg * ((v[0] - u[0]) * (c[1] - u[1]) - (v[1] - u[1]) * (c[0] - u[0])) >= 0; });
+}
+/* A card on a patterned surface (chequered cloth, tiles, wood grain): the outline found from colours and edges may be a patch of
+   the pattern itself, or the card together with a strip of the surface. The card's print is the only fine texture there, so check
+   the outline against it, and if it fails, look for the card by its print instead. */
+function textureCheck(img, w, h, pick) {
+  const tex = textureMap(img, w, h);
+  /* the print outline is trusted only when all four edges are clear, there is print right up to each edge and the surface around is plain */
+  const found = () => {
+    const tc = textureCard(img, w, h, tex); if (!tc || tc.fr < 0.7) return null;
+    const z = texInRing(tex.T, tc.q, w, h); if (!z || z.tin / (z.tout + 1) < 3) return null;
+    return Math.min(...sideBands(tex.T, tc.q, w, h)) >= 0.35 ? tc.q : null;
+  };
+  if (!pick) return found();
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), q = pick;
+  const z = texInRing(tex.T, q, w, h), ctr = z ? z.tin / (z.tout + 1) : 9;
+  const s1 = d(q[0], q[1]) + d(q[3], q[2]), s2 = d(q[0], q[3]) + d(q[1], q[2]), ar = Math.max(s1, s2) / Math.min(s1, s2);
+  const band = ar > 1.42 && ar < 1.8 ? Math.min(...sideBands(tex.T, q, w, h)) : 1;
+  if (ctr >= 1.5 && band >= 0.3) return pick;
+  const tq = found(); if (!tq) return pick;
+  if (ctr < 1.5) return tq;   // the outline was a patch of the surface; the print is elsewhere
+  const c2 = tq.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+  return insideQuad(q, c2) ? tq : pick;   // the card together with a strip of plain surface: keep just the card
+}
+function textureMap(img, w, h) {
+  const n = w * h, L = new Float32Array(n);
+  for (let i = 0; i < n; i++) L[i] = 0.299 * img[i * 4] + 0.587 * img[i * 4 + 1] + 0.114 * img[i * 4 + 2];
+  const gx = new Float32Array(n), gy = new Float32Array(n), M = new Float32Array(n), A = new Float32Array(n);
+  const xx = new Float32Array(n), yy = new Float32Array(n), xy = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const a = L[i - w + 1] + 2 * L[i + 1] + L[i + w + 1] - L[i - w - 1] - 2 * L[i - 1] - L[i + w - 1];
+    const b = L[i + w - 1] + 2 * L[i + w] + L[i + w + 1] - L[i - w - 1] - 2 * L[i - w] - L[i - w + 1];
+    gx[i] = a; gy[i] = b; M[i] = Math.hypot(a, b); A[i] = Math.atan2(b, a); xx[i] = a * a; yy[i] = b * b; xy[i] = a * b;
+  }
+  boxBlur(xx, w, h, 2); boxBlur(yy, w, h, 2); boxBlur(xy, w, h, 2);
+  const T = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = (xx[i] + yy[i]) / 2, q = Math.sqrt(((xx[i] - yy[i]) / 2) ** 2 + xy[i] ** 2); T[i] = Math.sqrt(Math.max(0, p - q)); }   // smaller eigenvalue: fine print, not a straight edge
+  boxBlur(T, w, h, Math.max(3, Math.round(Math.min(w, h) * 0.018)));
+  return { T, M, A, gx, gy };
+}
+function texInRing(T, q, w, h) {
+  const c = q.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+  const sc = k => q.map(p => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]);
+  const inside = (P, x, y) => { let s = 0; for (let k = 0; k < 4; k++) { const a = P[k], b = P[(k + 1) % 4], v = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (v === 0) continue; const sg = v > 0 ? 1 : -1; if (s && sg !== s) return false; s = sg; } return true; };
+  const qi = sc(0.92), qo1 = sc(1.06), qo2 = sc(1.22);
+  let si = 0, ni = 0, so = 0, no = 0;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    if (inside(qi, x, y)) { si += T[y * w + x]; ni++; }
+    else if (!inside(qo1, x, y) && inside(qo2, x, y)) { so += T[y * w + x]; no++; }
+  }
+  return ni && no ? { tin: si / ni, tout: so / no } : null;
+}
+function textureCard(img, w, h, tex) {
+  const n = w * h, { T, M, A } = tex || textureMap(img, w, h);
+  let mx = 0; for (let i = 0; i < n; i++) if (T[i] > mx) mx = T[i];
+  if (!mx) return null;
+  const T8 = new Float32Array(n); for (let i = 0; i < n; i++) T8[i] = 255 * T[i] / mx;
+  /* the print: above the threshold, closed (bridge the gaps between text blocks and around the photo), holes filled */
+  const t = otsu(T8) * 0.85, R = Math.max(3, Math.round(Math.min(w, h) * 0.015)), B = new Float32Array(n);
+  for (let i = 0; i < n; i++) B[i] = T8[i] > t ? 1 : 0;
+  boxBlur(B, w, h, R); for (let i = 0; i < n; i++) B[i] = B[i] > 0.001 ? 255 : 0;   // dilate
+  const r = maskFrom(B, w, h, 128);
+  if (!r) return null;
+  const E = new Float32Array(n); for (let i = 0; i < n; i++) E[i] = r.mask[i];
+  boxBlur(E, w, h, R); let area = 0; for (let i = 0; i < n; i++) { const v = E[i] > 0.999 ? 1 : 0; r.mask[i] = v; area += v; }   // erode back
+  if (area < 0.03 * n || area > 0.85 * n) return null;
+  /* outline: smallest rectangle around the blob (follows the card's tilt even when the blob is ragged) */
+  const BP = []; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (r.mask[i] && (!r.mask[i - 1] || !r.mask[i + 1] || !r.mask[i - w] || !r.mask[i + w])) BP.push([x, y]); }
+  if (BP.length < 20) return null;
+  const H = convexHull(BP); let q0 = null, bestA = Infinity;
+  for (let k = 0; k < H.length; k++) {
+    const a = H[k], b = H[(k + 1) % H.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) continue;
+    const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l; let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const p of H) { const u = p[0] * ux + p[1] * uy, v = -p[0] * uy + p[1] * ux; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const A2 = (u1 - u0) * (v1 - v0);
+    if (A2 < bestA) { bestA = A2; const P = (u, v) => [u * ux - v * uy, u * uy + v * ux]; q0 = orderQuad([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]); }
+  }
+  if (!q0) return null;
+  const c = q0.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  /* each side: a small Hough search near the outline (tilt within 6 degrees, shift inward 8% / outward 14% of the card).
+     Support = how many places along the side sit on a strong edge running the same way. Among the well-supported lines take
+     the innermost: the card's own edge comes before any line of the surface pattern outside it. */
+  const lines = [];
+  for (let k = 0; k < 4; k++) {
+    const P0 = q0[k], P1 = q0[(k + 1) % 4], L = len(P0, P1) || 1, dx = (P1[0] - P0[0]) / L, dy = (P1[1] - P0[1]) / L;
+    let nx = -dy, ny = dx; const m = [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2]; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * ny < 0) { nx = -nx; ny = -ny; }
+    const perp = (len(q0[(k + 1) % 4], q0[(k + 2) % 4]) + len(q0[(k + 3) % 4], q0[k])) / 2;
+    const s0 = -0.08 * perp, s1 = 0.14 * perp, NS = 48, mags = [];
+    for (let s = s0; s <= s1; s += 1) for (let j = 0; j < NS; j += 3) { const u = (-0.44 + 0.88 * j / (NS - 1)) * L, xx = Math.round(m[0] + nx * s + dx * u), yy = Math.round(m[1] + ny * s + dy * u); if (xx > 0 && yy > 0 && xx < w - 1 && yy < h - 1) mags.push(M[yy * w + xx]); }
+    mags.sort((a, b) => a - b); const tau = Math.max(18, 0.35 * (mags[Math.floor(mags.length * 0.95)] || 0));
+    const cands = [];
+    for (let da = -6; da <= 6.001; da += 0.5) {
+      const th = da * Math.PI / 180, ux = dx * Math.cos(th) - dy * Math.sin(th), uy = dx * Math.sin(th) + dy * Math.cos(th);
+      let vx = -uy, vy = ux; if (vx * nx + vy * ny < 0) { vx = -vx; vy = -vy; }
+      const na = Math.atan2(vy, vx);
+      for (let s = s0; s <= s1; s += 0.5) {
+        let sup = 0, sm = 0; const hit = [];
+        for (let j = 0; j < NS; j++) {
+          const u = (-0.44 + 0.88 * j / (NS - 1)) * L; let bm = 0, bp = null;
+          for (let e = -1; e <= 1; e++) {
+            const px = m[0] + nx * s + ux * u + vx * e, py = m[1] + ny * s + uy * u + vy * e, xx = Math.round(px), yy = Math.round(py);
+            if (xx < 1 || yy < 1 || xx >= w - 1 || yy >= h - 1) continue;
+            const i = yy * w + xx; if (M[i] > bm && M[i] >= tau && Math.abs(Math.cos(A[i] - na)) > 0.85) { bm = M[i]; bp = [px, py]; }
+          }
+          if (bp) { sup++; sm += bm; hit.push(bp); }
+        }
+        if (sup >= 0.45 * NS) cands.push({ s, sup, sm, hit });
+      }
+    }
+    if (!cands.length) return null;
+    /* group neighbouring shifts into one line each; keep the well-supported groups as choices for this side */
+    cands.sort((a, b) => a.s - b.s);
+    const top = Math.max(...cands.map(z => z.sup)), groups = [];
+    for (const z of cands) { const g = groups[groups.length - 1]; if (g && z.s - g.last <= 1.5) { g.last = z.s; if (z.sup > g.best.sup || (z.sup === g.best.sup && z.sm > g.best.sm)) g.best = z; } else groups.push({ last: z.s, best: z }); }
+    const opts = groups.map(g => g.best).filter(z => z.sup >= 0.6 * top).map(z => {
+      let mxx = 0, myy = 0; for (const p of z.hit) { mxx += p[0]; myy += p[1]; } mxx /= z.hit.length; myy /= z.hit.length;
+      let sxx = 0, syy = 0, sxy = 0; for (const p of z.hit) { const a = p[0] - mxx, b = p[1] - myy; sxx += a * a; syy += b * b; sxy += a * b; }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      return { x: mxx, y: myy, ux: Math.cos(th), uy: Math.sin(th), sup: z.sup / NS, mag: z.sm / z.sup, s: z.s, hit: z.hit };
+    });
+    lines.push(opts);
+  }
+  /* one line per side: the combination with the best support that is shaped like a card (85.6 x 54 mm) */
+  const meetL = (L1, L2) => { const den = L1.ux * L2.uy - L1.uy * L2.ux; if (Math.abs(den) < 1e-6) return null; const tt = ((L2.x - L1.x) * L2.uy - (L2.y - L1.y) * L2.ux) / den; return [L1.x + tt * L1.ux, L1.y + tt * L1.uy]; };
+  const maxMag = Math.max(...lines.flat().map(o => o.mag)) || 1;
+  let best = null;
+  for (const a0 of lines[0]) for (const a1 of lines[1]) for (const a2 of lines[2]) for (const a3 of lines[3]) {
+    const Ls = [a0, a1, a2, a3], P = [];
+    for (let k = 0; k < 4; k++) { const p = meetL(Ls[(k + 3) % 4], Ls[k]); if (!p) { P.length = 0; break; } P.push(p); }
+    if (P.length < 4) continue;
+    const q = orderQuad(P);
+    if (!convexOK(q, w, h) || q.some(p => p[0] < -0.02 * w || p[0] > 1.02 * w || p[1] < -0.02 * h || p[1] > 1.02 * h)) continue;
+    const s1 = len(q[0], q[1]) + len(q[3], q[2]), s2 = len(q[0], q[3]) + len(q[1], q[2]), ar = Math.max(s1, s2) / Math.min(s1, s2);
+    if (ar < 1.4 || ar > 1.85) continue;
+    const sc = Ls.reduce((t, o) => t + o.sup + 0.25 * o.mag / maxMag, 0) - 4 * Math.abs(Math.log(ar / 1.586));
+    if (!best || sc > best.sc) best = { q, sc, fr: Math.min(...Ls.map(o => o.sup)) };
+  }
+  if (!best) return null;
+  return { q: best.q, fr: best.fr };
+}
+/* How textured the band just inside each side is, relative to the whole inside: a side with no print along it is not the card's edge. */
+function sideBands(T, q, w, h) {
+  const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), c = q.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+  let all = 0, na = 0;
+  for (let j = 1; j < 20; j++) for (let i = 1; i < 20; i++) {   // inside: bilinear grid over the quad
+    const u = i / 20, v = j / 20, top = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], bot = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u];
+    const x = Math.round(top[0] + (bot[0] - top[0]) * v), y = Math.round(top[1] + (bot[1] - top[1]) * v); if (x >= 0 && y >= 0 && x < w && y < h) { all += T[y * w + x]; na++; }
+  }
+  all = na ? all / na : 0;
+  return [0, 1, 2, 3].map(k => {
+    const P0 = q[k], P1 = q[(k + 1) % 4], L = len(P0, P1) || 1, dx = (P1[0] - P0[0]) / L, dy = (P1[1] - P0[1]) / L;
+    let nx = -dy, ny = dx; const m = [(P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2]; if ((c[0] - m[0]) * nx + (c[1] - m[1]) * ny < 0) { nx = -nx; ny = -ny; }   // inward
+    const perp = (len(q[(k + 1) % 4], q[(k + 2) % 4]) + len(q[(k + 3) % 4], q[k])) / 2; let s = 0, ns = 0;
+    for (let j = 1; j < 20; j++) for (let d = 0.02; d <= 0.1; d += 0.02) {
+      const x = Math.round(P0[0] + dx * L * j / 20 + nx * d * perp), y = Math.round(P0[1] + dy * L * j / 20 + ny * d * perp);
+      if (x >= 0 && y >= 0 && x < w && y < h) { s += T[y * w + x]; ns++; }
+    }
+    return all ? (ns ? s / ns : 0) / all : 0;
+  });
+}
+
 /* Text-line skew: the angle at which projected ink rows are sharpest (clockwise tilt is positive). */
 function estimateSkew(d, w, h) {
   const n = w * h, g = new Float32Array(n);
@@ -12359,6 +12530,10 @@ function resolveAddress(addr, fuzzy) {
       }
     }
   }
+  /* tên xã mới đi kèm tên huyện cũ (vd "Xóm 5, Cát Ngạn, Thanh Chương, Nghệ An") */
+  if (PN.length && t.length >= 3 && PO.some(P => look(P.dist, t[t.length - 2]).length)) {
+    for (const N of PN) { const js = look(N.ward, t[t.length - 3], fuzzy); if (js.length) return fin([N.i * 1000 + js[0]], t.slice(0, -3), '', 'new'); }
+  }
   res.np = PN.length ? PN[0].i : (PO.length ? PO[0].np : null);
   res.detail = t.slice(0, -1).join(', ');
   return res;
@@ -12488,11 +12663,11 @@ function qrRead(px, w, h, inv) {
   const L = r.location, a = Math.atan2(L.topRightCorner.y - L.topLeftCorner.y, L.topRightCorner.x - L.topLeftCorner.x) * 180 / Math.PI;
   return { data, rot: ((360 - Math.round(a / 90) * 90) % 360 + 360) % 360 };
 }
-function adaptBin(d, w, h, C) {
+function adaptBin(d, w, h, C, rr) {
   const g = new Float32Array(w * h); for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
   const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
   for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; } }
-  const r = Math.max(4, Math.round(Math.min(w, h) / 24)), out = new Uint8ClampedArray(w * h * 4);
+  const r = rr || Math.max(4, Math.round(Math.min(w, h) / 24)), out = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
     const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
     for (let x = 0; x < w; x++) {
@@ -12593,7 +12768,25 @@ function qrCardCorners(c) {
   for (const [x, y] of [[W - s, 0], [0, H - s], [0, 0], [W - s, H - s]]) { const q = qrWindow(n, x, y, s); if (q) return q; }
   return null;
 }
-
+/* Mã QR hơi mờ (chụp xa, rung tay, lóa): góc trên bên phải của thẻ (thẻ lộn ngược thì góc dưới bên trái), phóng to 3 lần rồi lấy
+   ngưỡng theo vùng cỡ gần hai ô của mã (mã QR trên CCCD rộng khoảng 13% chiều ngang thẻ, 41–49 ô). Chạy nền, sau khi đã đọc chữ in. */
+async function qrCardHard(c, alive, rot) {
+  let n = null; try { const r = SB().normalize ? SB().normalize(c) : null; n = r && r.canvas; } catch (e) {}
+  if (!n) return null;
+  const W = n.width, H = n.height, t = Math.round(Math.min(W, H) * 0.38);
+  for (const [x, y] of rot === 0 ? [[W - t, 0]] : rot === 180 ? [[0, H - t]] : [[W - t, 0], [0, H - t]]) {
+    for (const zoom of [3, 4]) {
+      const out = Math.min(1600, Math.round(t * zoom)), c2 = document.createElement('canvas'); c2.width = c2.height = out;
+      const cx = c2.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(n, x, y, t, t, 0, 0, out, out);
+      const px = cx.getImageData(0, 0, out, out).data; dropCanvas(c2);
+      for (const [m, C] of zoom === 3 ? [[1, 5], [1, 3], [1, 7], [0.9, 5], [1.1, 5]] : [[1, 5], [1, 3], [1, 7], [0.9, 3], [0.8, 5], [1, 2]]) {
+        await tick(); if (alive && !alive()) return null;
+        const q = qrRead(adaptBin(px, out, out, C, Math.max(3, Math.round(0.005 * W * (out / t) * m))), out, out, 'dontInvert'); if (q) return q;
+      }
+    }
+  }
+  return null;
+}
 /* ---------- đọc chữ: tiếng Việt cho chữ in trên thẻ, tiếng Anh cho tin nhắn và dòng mã mặt sau ---------- */
 const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const tess = {}; let tessLib = null;
@@ -12635,14 +12828,33 @@ function warmOCR() { if (canWasm()) ['eng', 'vie'].forEach(l => getOCR(l).catch(
 /* chan 'max': lấy kênh sáng nhất thay cho độ sáng chung, nền hoa văn xanh/vàng của thẻ gần như trắng hẳn, chữ đen vẫn đậm. */
 function prepOCR(src, rot, max, up, chan) {
   rot = rot || 0; max = max || 1800;
-  const k = Math.min(up ? 2.2 : 1, max / Math.max(src.width, src.height)), sw = Math.round(src.width * k), sh = Math.round(src.height * k);
+  const k = Math.min(typeof up === 'number' ? up : up ? 2.2 : 1, max / Math.max(src.width, src.height)), sw = Math.round(src.width * k), sh = Math.round(src.height * k);
   const c = document.createElement('canvas'), swap = rot === 90 || rot === 270;
   c.width = swap ? sh : sw; c.height = swap ? sw : sh;
   const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
   x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 180); x.drawImage(src, -sw / 2, -sh / 2, sw, sh); x.setTransform(1, 0, 0, 1, 0, 0);
   const img = x.getImageData(0, 0, c.width, c.height), d = img.data; let sum = 0;
-  for (let i = 0; i < d.length; i += 4) { const g = chan === 'max' ? Math.max(d[i], d[i + 1], d[i + 2]) : 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = g; sum += g; }
-  if (sum / (d.length / 4) < 110) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i];   // tin nhắn chế độ tối
+  for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const dark = sum / (d.length / 4) < 110;   // tin nhắn chế độ tối: lấy kênh sáng nhất (số điện thoại, số CCCD là chữ xanh) rồi đảo màu
+  const flat = /flat$/.test(chan || ''), base = flat ? chan.replace(/flat$/, '') : chan;
+  for (let i = 0; i < d.length; i += 4) {
+    const ch = base === 'alt' ? (dark ? 'max' : 'min') : base;   // 'alt': cách đọc thứ hai (nền tối: kênh sáng nhất; nền sáng: kênh tối nhất, chữ xanh vẫn đậm)
+    const g = ch === 'min' ? Math.min(d[i], d[i + 1], d[i + 2]) : ch === 'max' || dark ? Math.max(d[i], d[i + 1], d[i + 2]) : 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    d[i] = d[i + 1] = d[i + 2] = dark ? 255 - g : g;
+  }
+  /* '…flat': chia cho độ sáng nền quanh từng điểm (hoa văn màu, chỗ lóa, bóng đổ trên thẻ thành nền trắng đều, chữ giữ màu tối) */
+  if (flat) {
+    const w = c.width, h = c.height, W1 = w + 1, I = new Float64Array(W1 * (h + 1)), r = Math.max(8, Math.round(Math.max(w, h) / 40));
+    for (let y = 0; y < h; y++) { let t = 0; for (let xx = 0; xx < w; xx++) { t += d[(y * w + xx) * 4]; I[(y + 1) * W1 + xx + 1] = I[y * W1 + xx + 1] + t; } }
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let xx = 0; xx < w; xx++) {
+        const x0 = Math.max(0, xx - r), x1 = Math.min(w, xx + r + 1), o = (y * w + xx) * 4;
+        const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0));
+        d[o] = d[o + 1] = d[o + 2] = Math.min(255, 215 * d[o] / (m + 1));
+      }
+    }
+  }
   x.putImageData(img, 0, 0);
   return c;
 }
@@ -12686,8 +12898,15 @@ function parseMRZ(text) {
     const n = l.match(/^([A-Z]{2,})((?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)<{2,}$/);
     if (n && !/^I[DO]VNM/.test(l)) out.name = (n[1] + n[2] + ' ' + n[3]).replace(/</g, ' ').replace(/\s+/g, ' ').trim();
   }
-  const m = T.match(/(\d{6})(\d)([MF<])(\d{6})(\d)VNM/);
-  if (!m || mrzCheck(m[1]) !== +m[2] || mrzCheck(m[4]) !== +m[5]) return a ? out : null;
+  let m = T.match(/(\d{6})(\d)([MF<])(\d{6})(\d)VNM/);
+  if (m && (mrzCheck(m[1]) !== +m[2] || mrzCheck(m[4]) !== +m[5])) m = null;
+  if (!m) {   // dòng 2 đọc nhầm chữ số thành chữ cái (O/0, I/1, S/5, B/8): sửa rồi chỉ nhận khi cả hai số kiểm tra đều đúng
+    for (const f of T.matchAll(/([0-9ODQILSBZ]{6})([0-9ODQILSBZ])([MF<])([0-9ODQILSBZ]{6})([0-9ODQILSBZ])V[NH]M/g)) {
+      const b = dg(f[1]), bc = dg(f[2]), e = dg(f[4]), ec = dg(f[5]);
+      if (mrzCheck(b) === +bc && mrzCheck(e) === +ec) { m = [f[0], b, bc, f[3], e, ec]; break; }
+    }
+  }
+  if (!m) return a ? out : null;
   const yy = +m[1].slice(0, 2), now = new Date().getFullYear() % 100;
   out.dob = `${yy > now ? 1900 + yy : 2000 + yy}-${m[1].slice(2, 4)}-${m[1].slice(4, 6)}`;
   if (!isoOk(out.dob)) out.dob = '';
@@ -12703,7 +12922,7 @@ const LAB = {
   sex: /gi\w{0,2}i\s*t[i1l]nh|\bsex\b/,
   nat: /quoc\s*tich|nationality/,
   origin: /que\s*quan|place\s*of\s*orig\w*|noi\s*dang\s*ky\s*khai\s*sinh|place\s*of\s*birth/,
-  addr: /n[o0]i\s*th\w{2,5}\s*tr\w{1,2}\b|place\s*of\s*res\w*|n[o0]i\s*cu\s*tr\w\b/,
+  addr: /n[o0]i\s*t\w{2,6}\s*tr\w{1,2}\b|place\s*of\s*res\w*|n[o0]i\s*cu\s*tr\w\b/,
   exp: /co\s*gia\s*tri(\s*den)?|date\s*of\s*exp\w*|het\s*han|expiry/,
   issue: /d\w{2}e\s*,?\s*m\w{3,4}\s*,?\s*y\w{2,3}\b|date\s*of\s*issue|ngay\s*,?\s*(thang\s*,?\s*nam\s*)?cap|ngay\s*,?\s*th\w{2,5}\s*,?\s*n\w{2}\s*\//,
   card: /can\s*cuoc|identity\s*card|citizen/,
@@ -12754,13 +12973,15 @@ function cleanAddrHead(s) {
 const ADMIN_W = /^(xa|phuong|huyen|quan|tinh|thi|tran|thanh|tp|tx|so|to|thon|xom|ap|khu|ngo|ngach|hem|kiet|duong|pho|ban|khoi|lang|doi|cum|buon|soc|khom|kp)$/;
 function cleanAddrTail(s) {
   let t = String(s || '').replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/\s+/g, ' ').trim(), prev;
-  do { prev = t; t = t.replace(/\s+\.+\s*[^\s,.]{0,3}$/u, '').replace(/[\s,.\-–—:;]+$/u, ''); } while (t !== prev);
+  do { prev = t; t = t.replace(/\s+\.+\s*[^\s,.]{0,3}$/u, '').replace(/\s*[.\-–—:;]+\s*(?=\S*\p{L})[^\s,]{1,3}$/u, '').replace(/[\s,.\-–—:;]+$/u, ''); } while (t !== prev);
   return t;
 }
 function cleanAddrLead(s) {
   const w = String(s || '').split(' '); let k = 0;
   while (k < w.length && k < 4) {
-    const x = w[k], u = unmark(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const x = w[k], u = unmark(x).toLowerCase().replace(/[^a-z0-9]/g, ''), junk = /\d/.test(x) && /\p{L}/u.test(x) || (x.length > 1 && !/^\p{Lu}\p{Ll}+,?$/u.test(x) && badWord(x.replace(/[^\p{L}\d]/gu, '')));   // tên riêng viết hoa đúng kiểu (Krông, Ea) thì giữ
+    if (junk) { k++; continue; }   // chữ rác dài ("J8mxeeo")
+    if (/^\d{1,2}[,.]?$/.test(x) && k > 0) { k++; continue; }   // số lẻ ngay sau chữ rác
     if (/^\p{Lu}/u.test(x) || ADMIN_W.test(u) || /^\d+[,.]?$/.test(x) || x.length > 4) break;
     k++;
   }
@@ -12771,6 +12992,7 @@ function parseCardText(text) {
   const U = L.map(s => unmark(s).toLowerCase()), all = U.join('\n');
   const out = { id: '', name: '', dob: '', gender: '', address: '', addrParts: [], issue: '', expiry: '', noExp: false, front: 0, back: 0 };
   out.front = ['name', 'dob', 'sex', 'nat', 'origin', 'addr', 'card'].filter(k => LAB[k].test(all)).length;
+  out.oldFront = /can\s*cuoc\s*cong\s*dan|citizen\s*ident|que\s*quan|place\s*of\s*origin/.test(all);   // mẫu CCCD gắn chip cũ: có địa chỉ ở mặt trước
   out.back = ['back', 'issue'].filter(k => LAB[k].test(all)).length + (/<</.test(text) ? 1 : 0);
   /* số CCCD: dãy 12 chữ số bắt đầu bằng 0, ưu tiên dòng có nhãn "Số" */
   let best = null;
@@ -12808,10 +13030,32 @@ function parseCardText(text) {
     rest = cleanAddrHead(rest);
     const parts = [rest.replace(/^[^\p{L}\d]+/u, '')];
     for (let j = i + 1; j < Math.min(L.length, i + 3); j++) { if (ANY_LAB.test(U[j]) || DATE_IN.test(L[j])) break; parts.push(L[j]); }
-    const p = parts.map((x, k) => { x = x.replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, ''); return cleanAddrTail(k ? cleanAddrLead(x) : x); }).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
+    const p = parts.map((x, k) => { x = x.replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, ''); return cleanAddrTail(k ? cleanAddrLead(x) : fixHamletWord(x)); }).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
     return p.length ? p : '';
   }) || [];
   out.address = out.addrParts.join(', ');
+  /* mặt trước thẻ cũ, nhãn "Nơi thường trú" đọc không ra: lấy dòng địa chỉ cuối cùng tra được ra xã (quê quán ở phía trên nên đi từ dưới lên, gặp quê quán thì dừng) */
+  if (!out.addrParts.length && out.oldFront && out.back < 1) {
+    const HW = /^(xom|thon|khoi|to|so|ban|ap|khu|lang|doi|cum|tdp|kp|buon|soc|khom)$/, tidy = x => cleanAddrTail(x.replace(/^[^\p{L}\d]+/u, '').replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').trim());
+    for (let j = L.length - 1, n = 0; j >= 0 && n < 5; j--, n++) {
+      if (/que\s*quan|\bquan\s*\/|place\s*of\s*or|khai\s*sinh/.test(U[j])) break;
+      const x = tidy(L[j]);
+      if ((x.match(/,/g) || []).length < 2) continue;
+      const r = resolveAddress(x, true);
+      if (!r.codes.length) continue;
+      const parts = [x];
+      if (!r.detail && j > 0) {   // thôn/xóm thường nằm ở dòng trên
+        const w = L[j - 1].split(/\s+/), k = w.findIndex(v => HW.test(unmark(v).toLowerCase().replace(/[^a-z]/g, '')));
+        const h = k >= 0 ? tidy(w.slice(k).join(' ')) : '';
+        if (h && !h.split(/[\s,]+/).some(v => v.length > 1 && badWord(v.replace(/[^\p{L}\d-]/gu, '')))) parts.unshift(h);
+      }
+      out.addrParts = parts; out.addrGuess = true; out.address = parts.join(', '); break;
+    }
+  }
+  /* mặt sau: nhãn "ngày cấp" đọc không ra nhưng vẫn có ngày rõ (sau 2012, không phải ngày hết hạn) → tạm dùng, ưu tiên thấp */
+  if (!out.issue && out.back >= 1 && out.front < 2) {
+    for (const m of all.matchAll(new RegExp(DATE_IN.source, 'g'))) { const d = realDate(m[1], m[2], m[3]); if (d && d >= '2012-01-01' && d <= today() && d !== out.expiry && d !== out.dob) { out.issueGuess = d; break; } }
+  }
   /* ngày sinh dự phòng: ngày đầu tiên không phải ngày hết hạn / ngày cấp */
   if (!out.dob && out.front >= 3) { for (const m of all.matchAll(new RegExp(DATE_IN.source, 'g'))) { const d = realDate(m[1], m[2], m[3]); if (d && d !== out.expiry && d !== out.issue && d < today()) { out.dob = d; break; } } }
   return out;
@@ -13047,7 +13291,7 @@ function showTab(cif) {
   $('scanView').hidden = cif; $('cifView').hidden = !cif; $('count').hidden = cif;
   if (cif) openCif();
 }
-const LOCK = { mode: 'pick', pid: null, users: [] };
+const LOCK = { mode: 'pick', pid: null, users: [], shown: 'new' };   // shown: khung đang hiện (lúc mở trang là khung tạo người dùng)
 async function openCif() {
   if (Vault.key) { showMain(); return; }
   LOCK.users = await Users.list();
@@ -13068,7 +13312,8 @@ function renderLock() {
   $('nameRow').hidden = pick; $('pin2Row').hidden = pick; $('pinForgot').hidden = !pick;
   $('newUser').textContent = pick ? '+ Thêm người dùng' : (LOCK.users.length ? '← Quay lại chọn người dùng' : ''); $('newUser').hidden = !pick && !LOCK.users.length;
   $('pinGo').textContent = pick ? 'Mở' : 'Tạo người dùng';
-  $('pin1').value = ''; $('pin2').value = ''; if (!pick) $('uname').value = '';
+  if (LOCK.shown !== LOCK.mode) { $('pin1').value = ''; $('pin2').value = ''; if (!pick) $('uname').value = ''; }   // vẫn khung cũ: giữ chữ đã gõ trong lúc ứng dụng đang mở
+  LOCK.shown = LOCK.mode;
   setTimeout(() => { try { (pick ? $('pin1') : $('uname')).focus(); } catch (e) {} }, 50);
 }
 async function pinGo() {
@@ -13115,7 +13360,7 @@ async function shareTemplate() {
 }
 function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
 function lockNow(msg) {
-  Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
+  LOCK.shown = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
   clearTimeout(warmT); stopOCR();
   if (!$('cifView').hidden) openCif();
   if (msg) toast(msg);
@@ -13198,9 +13443,9 @@ function cardSum() {
   $('cardSum').textContent = [c.flag === 'Y' ? 'Phát hành (Y)' : 'Không phát hành (N)', (CARD_TYPES.find(x => x[0] === c.type) || ['', c.type])[1], c.recv, c.issue].join(' · ');
 }
 /* nhãn nguồn bên cạnh từng ô: "✓" là đã khớp với một nguồn thứ hai; nhãn vàng là cần nhìn lại thẻ */
-const SRC_TXT = { qr: 'QR', ocr: 'Chữ in', mrz: 'Mặt sau', back: 'Mặt sau', sms: 'Tin nhắn', calc: 'Tự tính', rule: 'Theo ngày cấp', card: 'Theo thẻ', conv: 'Đổi xã mới', pick: 'Chọn lại' };
-const SRC_TIP = { qr: 'Lấy từ mã QR trên thẻ', ocr: 'Đọc từ chữ in trên thẻ: nhìn lại thẻ', mrz: 'Lấy từ dòng mã ở mặt sau thẻ', back: 'Đọc từ chữ in ở mặt sau thẻ', sms: 'Lấy từ tin nhắn 1414', calc: 'Tính theo mốc tuổi đổi thẻ: đối chiếu với thẻ', rule: 'Theo ngày cấp thẻ', card: 'Theo địa chỉ trên thẻ', conv: 'Đổi từ xã cũ trên thẻ sang xã mới', pick: 'Xã cũ được chia cho nhiều xã mới: chọn đúng xã' };
-const SRC_CHK = new Set(['ocr', 'calc', 'pick']);
+const SRC_TXT = { idnum: 'Theo số CCCD', info: 'Ảnh thông tin', auto: 'Theo xã, tỉnh', qr: 'QR', ocr: 'Chữ in', mrz: 'Mặt sau', back: 'Mặt sau', sms: 'Tin nhắn', calc: 'Tự tính', rule: 'Theo ngày cấp', card: 'Theo thẻ', conv: 'Đổi xã mới', pick: 'Chọn lại' };
+const SRC_TIP = { idnum: 'Chữ số thứ 4 của số CCCD: chẵn là nam, lẻ là nữ', info: 'Lấy từ ảnh chụp màn hình thông tin CCCD (dữ liệu của mã QR)', auto: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh', qr: 'Lấy từ mã QR trên thẻ', ocr: 'Đọc từ chữ in trên thẻ: nhìn lại thẻ', mrz: 'Lấy từ dòng mã ở mặt sau thẻ', back: 'Đọc từ chữ in ở mặt sau thẻ', sms: 'Lấy từ tin nhắn 1414', calc: 'Tính theo mốc tuổi đổi thẻ: đối chiếu với thẻ', rule: 'Theo ngày cấp thẻ', card: 'Theo địa chỉ trên thẻ', conv: 'Đổi từ xã cũ trên thẻ sang xã mới', pick: 'Xã cũ được chia cho nhiều xã mới: chọn đúng xã' };
+const SRC_CHK = new Set(['ocr', 'calc', 'pick', 'auto']);
 function setSrc(fid, tag) {
   tag = tag || ''; S.src[fid] = tag;
   const b = $('s_' + fid); if (!b) return;
@@ -13249,7 +13494,7 @@ function markReq() {
 }
 /* Sau khi đọc ảnh xong: ô nào đã nhận diện, ô nào chưa (bấm để nhập tay), ô nào cần nhìn lại thẻ. */
 const FLABEL = { name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính', id: 'Số CCCD', phone: 'Điện thoại', issue: 'Ngày cấp', expiry: 'Hết hạn', place: 'Nơi cấp', prov: 'Tỉnh/TP', ward: 'Phường/xã', addr1: 'Địa chỉ (thôn, xóm, số nhà)', job: 'Nghề nghiệp' };
-const LOOK_WHY = { ocr: 'đọc từ chữ in', calc: 'tự tính', pick: 'xã cũ chia nhiều xã' };
+const LOOK_WHY = { ocr: 'đọc từ chữ in', calc: 'tự tính', pick: 'xã cũ chia nhiều xã', auto: 'tạm lấy tên xã, tỉnh' };
 function needList() {
   const need = [], look = [];
   for (const fid of REQ) {
@@ -13302,7 +13547,7 @@ function resetForm() {
   F('noexp').checked = false; F('expiry').disabled = false; F('nameok').checked = false;
   fillJobs('Khác'); fillProv(null); fillWard(null); F('place').value = '318';
   fillCardForm(cardDefault()); $('cardBox').open = false;
-  S.touched = new Set(); S.src = {}; S.alt = []; S.altKey = '';
+  S.touched = new Set(); S.src = {}; S.alt = []; S.altKey = ''; S.addrAuto = '';
   document.querySelectorAll('#cifForm .src').forEach(b => { b.textContent = ''; b.className = 'src'; b.title = ''; });
   document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad', 'missing', 'ok'); const e = f.querySelector('.err'); if (e) e.textContent = ''; });
   $('optBox').open = false; $('formBusy').hidden = true; setWarn([]);
@@ -13320,6 +13565,7 @@ function openForm(c, ev) {
     fillProv(c.np); fillWard(c.np, c.ward, c.alt); S.alt = c.alt || [];
     F('addr1').value = c.detail != null ? c.detail : [c.addr1, c.addr2].filter(Boolean).join(', ').replace(new RegExp('(,\\s*)?' + String(c.ward || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), ''); F('email').value = c.email || ''; F('nameok').checked = !!c.nameOk;
     if (c.email) $('optBox').open = true;
+    if (c.detail && c.np != null && c.detail === c.ward + ', ' + VN.np[c.np]) S.addrAuto = c.detail;
     fillCardForm(c.card || cardDefault());
     REQ.forEach(k => S.touched.add(k)); ['noexp', 'oldid', 'email', 'card', 'wardq'].forEach(k => S.touched.add(k));
     wardSum();
@@ -13362,7 +13608,7 @@ function validate(c) {
   document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad'); const x = f.querySelector('.err'); if (x) x.textContent = ''; });
   nameHint();
   for (const k in e) { const el = F(k); if (!el) continue; const f = el.closest('.fld'); f.classList.add('bad'); const x = f.querySelector('.err'); if (x) x.textContent = k === 'name' && !$('nameHint').hidden ? '' : e[k]; }   // lỗi thiếu dấu đã hiện ngay dưới ô tên
-  if (e.oldid || e.email) $('optBox').open = true;
+  if (e.email) $('optBox').open = true;
   return e;
 }
 async function saveForm() {
@@ -13399,7 +13645,7 @@ function applyDraft(d, src) {
   const val = (fid, v, tag) => { if (T.has(fid)) return; const el = F(fid), nv = v == null ? '' : String(v); if (el.value !== nv) el.value = nv; setSrc(fid, nv ? tag : ''); };
   val('name', d.name, src.name); val('dob', d.dob, src.dob); val('gender', d.gender, src.gender); val('id', d.id, src.id);
   val('oldid', d.oldId, src.oldId); val('issue', d.issue, src.issue); val('phone', d.phone, src.phone);
-  val('card', d.addrCard, src.addrCard); val('addr1', d.addr1, src.addr1);
+  val('card', d.addrCard, src.addrCard); val('addr1', d.addr1, src.addr1); if (!T.has('addr1')) S.addrAuto = src.addr1 === 'auto' ? d.addr1 : '';
   if (!T.has('place')) { F('place').value = d.place || '318'; setSrc('place', src.place); }
   if (!T.has('expiry')) {
     F('noexp').checked = !!d.noExp; F('expiry').disabled = !!d.noExp;
@@ -13413,6 +13659,7 @@ function applyDraft(d, src) {
     S.alt = d.alt || []; setSrc('prov', np ? src.np : ''); setSrc('ward', d.ward ? src.ward : '');
   }
   if (!T.has('wardq') && !T.has('prov')) { F('wardq').value = d.wardq || ''; wardSum(); }
+  if (src.addr1 === 'auto' && !T.has('addr1')) autoAddr();   // người dùng đã chọn xã khác: "xã, tỉnh" theo ô đang chọn
   countAddr();
 }
 /* ô tìm xã: kết quả, chọn, và dòng "nay là …" */
@@ -13429,7 +13676,8 @@ function pickWard(r, detail) {
   ['prov', 'ward', 'wardq'].forEach(k => S.touched.add(k));
   fillProv(np); fillWard(np, w, codes); S.alt = codes; S.altKey = codes.join(',');
   const tag = codes.length > 1 ? 'pick' : r.it.old ? 'conv' : 'card'; setSrc('prov', tag === 'pick' ? 'conv' : tag); setSrc('ward', tag);
-  if (detail && (!F('addr1').value.trim() || !S.touched.has('addr1'))) { F('addr1').value = detail; S.touched.add('addr1'); setSrc('addr1', ''); }
+  if (detail && (!F('addr1').value.trim() || !S.touched.has('addr1') || F('addr1').value.trim() === S.addrAuto)) { F('addr1').value = detail; S.touched.add('addr1'); setSrc('addr1', ''); S.addrAuto = ''; }
+  else autoAddr();
   closeWardList(); wardSum(); fullAddr(); markReq();
 }
 function wardItem(r, i) {
@@ -13465,6 +13713,15 @@ function wardSearch(final) {
     : 'Không thấy xã này. Kiểm tra lại tên, hoặc chọn tỉnh và xã mới ở dưới.');
 }
 /* địa chỉ đầy đủ: thôn/xóm + xã mới + tỉnh mới (trong Excel, "Địa chỉ 3" tự lấy xã và tỉnh) */
+/* Không có thôn/xóm, số nhà: tạm lấy "xã, tỉnh" làm địa chỉ, và đổi theo khi chọn lại xã (cho đến khi người dùng tự gõ). */
+function autoAddr() {
+  const el = F('addr1'), cur = el.value.trim(), ward = F('ward').value, np = F('prov').value;
+  const auto = ward && np !== '' ? ward + ', ' + VN.np[+np] : '';
+  if (cur && cur !== S.addrAuto) return;
+  if (!cur && S.touched.has('addr1') && !S.addrAuto) return;
+  if (cur === auto) return;
+  el.value = auto; S.addrAuto = auto; setSrc('addr1', auto ? 'auto' : ''); markReq();
+}
 function fullAddr() {
   const el = $('fullAddr'), det = F('addr1').value.trim(), ward = F('ward').value, np = F('prov').value; el.replaceChildren();
   if (!det && !ward) return;
@@ -13483,13 +13740,15 @@ function fit(c, max) {
   c.width = c.height = 0;   // trả bộ nhớ ảnh gốc
   return o;
 }
-function canvasFromImage(file) {
+function canvasFromImage(file, max) {
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(file), im = new Image();
     im.onload = () => {
-      const k = Math.min(1, WORK_MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      const k = Math.min(1, (max || WORK_MAX) / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
-      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      if (k < 1) { c.srcFile = file; c.srcMax = Math.max(im.naturalWidth, im.naturalHeight); }   // còn ảnh gốc lớn hơn: mã QR mờ thì đọc lại từ ảnh gốc
+      res(c);
     };
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
     im.src = u;
@@ -13570,23 +13829,27 @@ function compose(ev) {
   const q = ev.qr, b = ev.mrz || ev.mrzPart, t = ev.backTxt, s = ev.sms;
   const o = ev.ocr && ev.ocr.name ? Object.assign({}, ev.ocr, { name: alignName(ev.ocr.name, (b && b.name) || (s && s.name)) }) : ev.ocr;
   const put = (k, v, tag) => { if (v && !d[k]) { d[k] = v; src[k] = tag; } };
+  const zi = ev.info;   // ảnh chụp màn hình thông tin CCCD
   if (q) { put('name', titleCase(q.name), 'qr'); put('dob', q.dob, 'qr'); put('gender', q.gender, 'qr'); put('id', q.id, 'qr'); put('oldId', q.oldId, 'qr'); put('issue', q.issue, 'qr'); put('expiry', q.expiry, 'qr'); }
+  if (zi) { put('name', zi.name && titleCase(zi.name), 'info'); put('dob', zi.dob, 'info'); put('gender', zi.gender, 'info'); put('id', zi.id, 'info'); put('oldId', zi.oldId, 'info'); put('issue', zi.issue, 'info'); }
   if (b) { put('id', b.id, 'mrz'); put('dob', b.dob, 'mrz'); put('gender', b.sex, 'mrz'); }
   if (o) { put('name', o.name && titleCase(o.name), 'ocr'); put('dob', o.dob, 'ocr'); put('gender', o.gender, 'ocr'); if (idAgrees(o.id, d.dob, d.gender) !== false) put('id', o.id, 'ocr'); put('issue', o.issue, 'ocr'); }
   const bv = ev.backVie;   // mặt sau thẻ căn cước mới, đọc bằng tiếng Việt
   if (t) put('issue', t.issue, 'back');
   if (bv) put('issue', bv.issue, 'back');
   if (s) put('issue', s.issue, 'sms');
+  if (t) put('issue', t.issueGuess, 'back');   // mặt sau: nhãn ngày cấp đọc không ra nhưng có một ngày hợp lý
   if (b) put('name', b.name && titleCase(b.name), 'mrz');
   if (s) { put('id', s.id, 'sms'); put('dob', s.dob, 'sms'); put('name', s.name && titleCase(s.name), 'sms'); put('phone', s.phones[0], 'sms'); }
   /* ô người dùng đã sửa: dùng giá trị đang nhập để tính các ô phụ thuộc và để đối chiếu */
   for (const k of ['name', 'dob', 'gender', 'id', 'issue', 'phone']) if (S.touched.has(k)) { d[k] = k === 'name' ? titleCase(F(k).value) : F(k).value.trim(); src[k] = ''; }
-  const vals = { name: [q && q.name, o && o.name, b && b.name, s && s.name], dob: [q && q.dob, b && b.dob, o && o.dob, s && s.dob], gender: [q && q.gender, b && b.sex, o && o.gender], id: [q && q.id, b && b.id, o && o.id, s && s.id] };
+  const vals = { name: [q && q.name, o && o.name, b && b.name, s && s.name, zi && zi.name], dob: [q && q.dob, b && b.dob, o && o.dob, s && s.dob, zi && zi.dob], gender: [q && q.gender, b && b.sex, o && o.gender, null, zi && zi.gender], id: [q && q.id, b && b.id, o && o.id, s && s.id, zi && zi.id] };
   /* ngày cấp: đánh dấu ✓ khi hai nguồn khớp (thẻ và tin nhắn 1414) */
-  if (d.issue && src.issue && [q && q.issue, (t && t.issue) || (bv && bv.issue), o && o.issue, s && s.issue].filter(v => v === d.issue).length >= 2) src.issue += '✓';
+  if (d.issue && src.issue && [q && q.issue, (t && (t.issue || t.issueGuess)) || (bv && bv.issue), o && o.issue, s && s.issue, zi && zi.issue].filter(v => v === d.issue).length >= 2) src.issue += '✓';
   if (s && s.issue && d.issue && s.issue !== d.issue && !S.touched.has('issue')) n.push({ k: 'bad', t: `Ngày cấp trong tin nhắn (${dmy(s.issue)}) khác trên thẻ (${dmy(d.issue)}). Kiểm tra lại.` });
   if (d.issue && d.issue === today()) n.push({ k: 'bad', top: true, t: 'Ngày cấp đang là hôm nay: kiểm tra lại (bấm vào ô ngày trên iPhone có thể tự điền ngày hôm nay).' });
-  const own = { qr: 0, ocr: 1, mrz: 2, sms: 3 }, ownDob = { qr: 0, mrz: 1, ocr: 2, sms: 3 };
+  if (!d.gender && /^\d{12}$/.test(d.id || '')) { d.gender = +d.id[3] % 2 ? 'Nữ' : 'Nam'; src.gender = 'idnum'; }   // chữ số thứ 4 của số CCCD: chẵn là nam, lẻ là nữ
+  const own = { qr: 0, ocr: 1, mrz: 2, sms: 3, info: 4 }, ownDob = { qr: 0, mrz: 1, ocr: 2, sms: 3, info: 4 };
   for (const k of ['name', 'dob', 'gender', 'id']) {
     if (!d[k] || !src[k] || (k === 'name' && src[k] === 'ocr')) continue;   // tên đọc từ chữ in: dấu vẫn phải nhìn lại thẻ
     const i = (k === 'name' ? own : ownDob)[src[k]], nk = v => k === 'name' ? enName(v) : v;
@@ -13617,14 +13880,17 @@ function compose(ev) {
     }
     head.push({ k: 'ok', top: true, t: 'Đã đọc mã QR ' + (q.side === 'back' ? 'mặt sau' : 'mặt trước') + (m.length ? '; chữ in trên thẻ khớp: ' + m.join(', ') + '.' : '.') });
     if ((o && !m.length) || (!o && !frontPending && ev.front && !ev.ocrFail && !ev.stopped)) head.push({ k: '', t: 'Chữ in trên thẻ chưa đủ rõ để đối chiếu; dùng thông tin mã QR.' });
-  } else if (o) head.push({ k: '', top: true, t: 'Không đọc được mã QR: thông tin lấy từ chữ in trên thẻ. Kiểm tra kỹ các ô nhãn vàng "Chữ in", nhất là dấu của họ tên.' });
+  } else if (zi && (zi.id || zi.name)) head.push({ k: 'ok', top: true, t: 'Đã lấy thông tin từ ảnh chụp màn hình thông tin CCCD (dữ liệu của mã QR).' });
+  else if (o) head.push({ k: '', top: true, t: 'Không đọc được mã QR: thông tin lấy từ chữ in trên thẻ. Kiểm tra kỹ các ô nhãn vàng "Chữ in", nhất là dấu của họ tên.' });
   else if (!frontPending && !otherPending) head.push({ k: 'bad', t: 'Không đọc được mã QR và chữ in mặt trước. Chụp lại mặt trước rõ nét, đủ sáng, không lóa, hoặc nhập tay họ tên có dấu và địa chỉ.' });
+  if (String(src.name).replace('✓', '') === 'info' && !(o && o.name && o.name.normalize('NFC').toLowerCase() === d.name.normalize('NFC').toLowerCase())) n.push({ k: '', top: true, t: 'Họ tên đọc từ ảnh thông tin CCCD: nhìn lại dấu cho chắc.' });
   if (src.name === 'ocr') n.push({ k: '', top: true, t: 'Họ tên đọc từ chữ in' + ((b && b.name && enName(b.name) === enName(d.name)) || (s && s.name && s.name === enName(d.name)) ? ', phần chữ cái khớp ' + (b && b.name && enName(b.name) === enName(d.name) ? 'mặt sau' : 'tin nhắn') : '') + ': nhìn lại thẻ để chắc dấu đúng.' });
   else if (/^(mrz|sms)/.test(src.name || '')) n.push({ k: 'bad', t: 'Họ tên lấy từ ' + (/^mrz/.test(src.name) ? 'dòng mã mặt sau' : 'tin nhắn') + ' nên chưa có dấu. Sửa lại có dấu đúng theo thẻ, ví dụ: Nguyễn Thị Trang.' });
   if (b && b.id && d.id && b.id !== d.id) n.push({ k: 'bad', t: 'Số CCCD ở mặt sau khác mặt trước: có thể là thẻ của người khác.' });
   if (s) {
     if (s.phones.length > 1) n.push({ k: '', t: `Tin nhắn có ${s.phones.length} số thuê bao: ${s.phones.join(', ')}. Đang chọn số đầu, sửa nếu cần.` });
-    else if (s.phones.length) n.push({ k: 'ok', t: 'Đã lấy số điện thoại từ tin nhắn 1414.' });
+    else if (s.phoneAlt && s.phoneAlt.length) n.push({ k: 'bad', t: 'Số điện thoại đọc từ ảnh tin nhắn chưa chắc' + (s.phoneMarks ? ' ở chữ số trong ngoặc: ' + s.phoneMarks : ': các lần đọc ra ' + [s.phones[0]].concat(s.phoneAlt).join(', ')) + '. Nhìn lại tin nhắn và sửa nếu cần.' + (s.small ? ' Ảnh tin nhắn nằm trong trang A4 hoặc bị thu nhỏ nên khó đọc: tải thêm ảnh chụp màn hình tin nhắn gốc sẽ đọc chính xác hơn.' : '') });
+    else if (s.phones.length) n.push({ k: 'ok', t: 'Đã lấy số điện thoại từ tin nhắn 1414' + (s.phoneSure ? ', hai lần đọc khớp nhau.' : '.') });
     if (s.id && d.id && s.id !== d.id) n.push({ k: 'bad', t: `Số giấy tờ trong tin nhắn (${mask(s.id, 3, 3)}) khác số CCCD trên thẻ. Kiểm tra lại tin nhắn có đúng của khách này không.` });
     if (s.dob && d.dob && s.dob !== d.dob) n.push({ k: 'bad', t: `Ngày sinh trong tin nhắn (${dmy(s.dob)}) khác trên thẻ (${dmy(d.dob)}).` });
     if (s.name && d.name && enName(d.name) !== s.name) n.push({ k: 'bad', t: `Họ tên trong tin nhắn (${s.name}) khác trên thẻ.` });
@@ -13633,10 +13899,11 @@ function compose(ev) {
     ? 'Bộ đọc chữ không chạy được trong khung xem này (ví dụ trong ứng dụng Claude). Mở ứng dụng bằng Safari theo địa chỉ GitHub của bạn để đọc chữ in, tin nhắn và mặt sau; mã QR vẫn đọc được ở đây.'
     : ocrWhy === 'slow' ? 'Máy đọc chữ quá chậm nên đã dừng. Thử lại với ảnh rõ hơn, hoặc nhập tay các ô còn trống.'
     : 'Không tải được bộ đọc chữ: lần dùng đầu cần mạng. Kiểm tra mạng rồi đưa ảnh vào lại; chữ in, tin nhắn và mặt sau chưa được đọc.' });
-  if (ev.unknownIdx && ev.unknownIdx.length) n.push({ k: 'bad', t: `${ev.unknownIdx.join(', ')} không nhận ra là CCCD hay tin nhắn 1414: chụp lại rõ hơn, hoặc nhập tay các ô còn thiếu.` });
+  if (ev.unknownIdx && ev.unknownIdx.length) n.push({ k: 'bad', t: `${ev.unknownIdx.join(', ')} không nhận ra là CCCD, tin nhắn 1414 hay ảnh thông tin CCCD: chụp lại rõ hơn, hoặc nhập tay các ô còn thiếu.` });
   /* địa chỉ: mã QR, không có thì chữ in "Nơi thường trú" */
   let a = null, ra = null;
   if (q && q.address) { d.addrCard = q.address; src.addrCard = 'qr'; a = resolveAddress(q.address); }
+  if (!a && zi && zi.address) { d.addrCard = zi.address; src.addrCard = 'info'; a = resolveAddress(zi.address); }
   if (o && o.addrParts && o.addrParts.length) { ra = resolveParts(o.addrParts); if (!a) { d.addrCard = ra.text; src.addrCard = 'ocr'; a = ra.r; } }
   if (bv && bv.addrParts && bv.addrParts.length && !(o && o.addrParts && o.addrParts.length)) { ra = resolveParts(bv.addrParts); if (!a) { d.addrCard = ra.text; src.addrCard = 'ocr'; a = ra.r; } }   // thẻ mới: "Nơi cư trú" ở mặt sau
   if (a) {
@@ -13654,10 +13921,15 @@ function compose(ev) {
       d.np = a.np; src.np = a.np != null ? 'card' : '';
       n.push({ k: 'bad', t: 'Chưa xác định được xã mới từ địa chỉ trên thẻ. Chọn tỉnh và phường/xã bằng tay.' });
     }
-    d.addr1 = String(a.detail || '').trim(); src.addr1 = d.addr1 ? (fromOcr ? 'ocr' : 'card') : '';
+    d.addr1 = String(a.detail || '').trim(); src.addr1 = d.addr1 ? (fromOcr ? 'ocr' : src.addrCard === 'info' ? 'info' : 'card') : '';
     const a1 = d.addr1;
+    if (fromOcr && a1) {   // chữ không thể là tiếng Việt trong thôn/xóm đọc từ chữ in: chỉ ra để sửa
+      const odd = a1.split(/[\s,]+/).filter(w => w.length > 1 && !/^\p{Lu}\p{Ll}+$/u.test(w) && badWord(w.replace(/[^\p{L}\d-]/gu, '')));
+      if (odd.length) n.push({ k: 'bad', t: `Thôn/xóm đọc từ chữ in có chữ khó đọc: "${odd.join('", "')}". Nhìn lại thẻ để sửa ô Thôn, xóm, số nhà.` });
+    }
     d.wardq = a.admin || '';
-    if (!a1) n.push({ k: '', t: 'Địa chỉ trên thẻ không có thôn/xóm hoặc số nhà: nhập vào ô Địa chỉ 1.' });
+    if (!a1 && d.ward && d.np != null) { d.addr1 = d.ward + ', ' + VN.np[d.np]; src.addr1 = 'auto'; n.push({ k: '', t: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh làm địa chỉ. Bổ sung nếu biết.' }); }
+    else if (!a1) n.push({ k: '', t: 'Địa chỉ trên thẻ không có thôn/xóm hoặc số nhà: nhập vào ô Địa chỉ 1.' });
   }
   const old = S.customers.find(x => x.id && x.id === d.id && x.uid !== S.edit);
   if (old) n.push({ k: 'bad', t: `Khách hàng này đã có trong danh sách (${old.name}). Lưu sẽ thay thông tin cũ.` });
@@ -13681,9 +13953,43 @@ function renderEv(ev) {
 /* Dừng đọc: giữ những gì đã điền, bỏ phần còn đang đọc. */
 function stopReading() { const ev = S.ev; if (!ev) return; ev.stopped = true; ev.pending.clear(); renderEv(ev); const r = $('recog'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 /* Ảnh không có mã QR: nhận ra là tin nhắn, mặt sau hay mặt trước qua chữ đọc được. */
+/* Ảnh chụp màn hình thông tin CCCD (Zalo "Thông tin Căn cước công dân", VNeID…): mỗi nhãn một dòng, giá trị ở dòng dưới; dữ liệu lấy từ mã QR nên tin cậy. */
+const IL = { id: /^\S{0,3}\s*(c{2,3}d|can\s*cuoc|dinh\s*danh)\b/, old: /^\S{0,3}\s*cmnd\b/, name: /^h[o0]\s*(,\s*chu\s*dem\s*)?(v\S{0,2}\s*)?t\S{1,3}n\b/, sex: /^g\S{1,4}\s*t\S{1,3}nh\b/, dob: /ng\S{1,2}y\s*sinh/, addr: /^n\S{1,2}i\s*(th\S{2,6}|cu)\s*tr/, issue: /ng\S{1,2}y\s*c\S{1,2}p(?!\s*nh)/ };
+const INFO_LAB = new RegExp([IL.id, IL.old, IL.name, IL.sex, IL.dob, IL.addr, IL.issue, /^que\s*quan|^co\s*gia\s*tri|^quoc\s*tich|^th\S{1,3}ng\s*tin\s*n\S{1,2}y|^chia\s*se|^sao\s*chep/].map(r => '(' + r.source + ')').join('|'));
+function isInfoShot(text) {
+  const u = unmark(String(text || '')).toLowerCase();
+  if (/full\s*name|date\s*of\s*birth|place\s*of|thue\s*bao|cong\s*hoa|doc\s*lap|hanh\s*phuc|socialist|republic|independ|citizen|identity\s*card|personal\s*ident/.test(u)) return false;   // mặt thẻ, tin nhắn: không phải ảnh thông tin
+  const L = u.split('\n').map(x => x.trim());
+  const idLab = L.some(x => IL.id.test(x) || IL.old.test(x)) || /so\s*dinh\s*danh/.test(u);
+  const more = [IL.name, IL.sex, IL.dob, IL.addr, IL.issue].filter(r => L.some(x => r.test(x))).length + (/ma\s*qr|zalo|vneid/.test(u) ? 1 : 0);
+  return idLab && more >= 2;
+}
+function parseInfo(text) {
+  const L = String(text || '').split(/\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean), U = L.map(x => unmark(x).toLowerCase());
+  const out = { id: '', oldId: '', name: '', gender: '', dob: '', address: '', issue: '' };
+  const at = re => U.findIndex(u => re.test(u)), after = i => (i >= 0 && i + 1 < L.length ? L[i + 1] : '');
+  const digits = v => String(v || '').replace(/[OoQD]/g, '0').replace(/[Il|]/g, '1').replace(/\D/g, '');
+  const date = v => { const m = String(v || '').match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/); return m ? realDate(m[1], m[2], m[3]) : ''; };
+  /* số ở cùng dòng với nhãn (sau chữ CCCD/CMND) hoặc ở dòng dưới; chữ "Số" đọc nhầm thành "S6" không được tính là số */
+  const num = (re, kw, ok) => { for (let i = 0; i < L.length; i++) { if (!re.test(U[i])) continue; const a = digits(unmark(L[i]).replace(new RegExp('^.*?' + kw, 'i'), '')), b = digits(after(i)); if (ok.test(a)) return a; if (ok.test(b)) return b; } return ''; };
+  out.id = num(IL.id, '(c{2,3}d|can\\s*cuoc|dinh\\s*danh(\\s*ca\\s*nhan)?)', /^0\d{11}$/);
+  out.oldId = num(IL.old, 'cmnd', /^(\d{9}|\d{12})$/);
+  let i;
+  i = at(IL.name);
+  if (i >= 0) { const v = after(i).replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); if (v.split(' ').length >= 2 && !INFO_LAB.test(unmark(v).toLowerCase())) out.name = v; }
+  i = at(IL.sex);
+  if (i >= 0) { const g = (unmark(L[i].replace(/^.*?g\S{1,4}\s*t\S{1,3}nh\s*:?/i, '')) + ' ' + unmark(after(i))).toLowerCase().match(/^\s*(nam|nu)\b/) || unmark(after(i)).toLowerCase().match(/^(nam|nu)\b/); if (g) out.gender = g[1] === 'nam' ? 'Nam' : 'Nữ'; }
+  i = at(IL.dob); if (i >= 0) out.dob = date(L[i]) || date(after(i));
+  i = at(IL.issue); if (i >= 0) out.issue = date(L[i]) || date(after(i));
+  i = at(IL.addr);
+  if (i >= 0) { const parts = []; for (let j = i + 1; j < L.length && parts.length < 3; j++) { if (INFO_LAB.test(U[j])) break; parts.push(L[j]); }
+    out.address = parts.join(' ').replace(/\s*,\s*/g, ', ').replace(/,\s*,/g, ',').replace(/[\s,]+$/, ''); }
+  return out;
+}
 function classify(ev, it, text, rot) {
   const s = parseSMS(text);
   if (s.isSMS && (s.phones.length || s.id)) { if (!ev.sms) ev.sms = s; return 'sms'; }
+  if (isInfoShot(text)) { const z = parseInfo(text); if (z.id || z.oldId || z.dob) { if (!ev.infoItem) { ev.infoItem = it; ev.infoEng = z; } it.rot = rot; return 'info'; } }
   const z = parseMRZ(text), t = parseCardText(text);
   const newBack = LAB.addr.test(unmark(text).toLowerCase()) && !ev.newBack;   // mặt sau thẻ căn cước mới có "Nơi cư trú"
   if (z && (z.exp || z.dob)) { if (!ev.mrz) ev.mrz = z; if (!ev.backTxt) ev.backTxt = t; it.rot = rot; if (newBack) ev.newBack = it; return 'back'; }
@@ -13693,13 +13999,34 @@ function classify(ev, it, text, rot) {
   if (!ev.front && t.front >= 3) { ev.front = it; it.rot = rot; return 'front'; }
   return '';
 }
+const SYL = /^(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?$/;
+/* Từ không thể là âm tiết tiếng Việt ("Xómn", "SG"): dấu hiệu chữ đọc sai. Số nhà và chữ cái đơn viết hoa ("Khu A") không tính. */
+function badWord(w) {
+  const u = unmark(String(w || '')).toLowerCase().replace(/đ/g, 'd');
+  if (!u || /^\d+[a-z]?$/.test(u) || /^[A-Z]$/.test(w)) return false;
+  return !u.split('-').every(x => SYL.test(x));
+}
+/* Từ đầu địa chỉ đọc sai một chữ ("Xómn"): đưa về từ gần nhất trong danh sách thôn, xóm… */
+const HAMLET_W = ['Xóm', 'Thôn', 'Bản', 'Ấp', 'Khối', 'Tổ', 'Đội', 'Làng', 'Buôn', 'Sóc', 'Khu', 'Số'];
+function editDist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function fixHamletWord(det) {
+  const m = String(det || '').match(/^(\S+)(\s.*)?$/); if (!m || !badWord(m[1])) return det;
+  const a = unmark(m[1]).toLowerCase(), near = HAMLET_W.find(k => { const b = unmark(k).toLowerCase(); return Math.abs(a.length - b.length) <= 1 && editDist(a, b) <= 1; });
+  return near ? near + (m[2] || '') : det;
+}
 /* Điểm một lần đọc mặt trước: đủ nhãn, tên, số, ngày sinh, địa chỉ tra được xã; trừ chữ rác (chữ cái lẻ trong tên, chữ thường lạc giữa địa chỉ, dấu câu lạc). */
 function frontQuality(t) {
   let noise = 0;
   const nw = String(t.name || '').split(' ').filter(Boolean);
-  noise += nw.filter(x => /^[A-Z]$/.test(x)).length;
+  noise += nw.filter(x => /^[A-Z]$/.test(x) || badWord(x)).length;
   const det = String((t.addrParts && t.addrParts[0]) || '');
-  noise += det.split(/[\s,]+/).filter(x => /^\p{Ll}/u.test(x) && !ADMIN_W.test(unmark(x).toLowerCase().replace(/[^a-z]/g, ''))).length;
+  noise += det.split(/[\s,]+/).filter(Boolean).filter(x => (/^\p{Ll}/u.test(x) && !ADMIN_W.test(unmark(x).toLowerCase().replace(/[^a-z]/g, ''))) || badWord(x.replace(/[^\p{L}\d-]/gu, ''))).length;
+  if (t.oldFront && !(t.addrParts && t.addrParts.length)) noise += 2;   // thẻ CCCD cũ luôn có nơi thường trú ở mặt trước
   if (/\p{L}[.`'"]\s+\p{L}/u.test(det)) noise++;
   let addrBad = false;
   if (t.addrParts && t.addrParts.length) { try { addrBad = !resolveParts(t.addrParts).r.codes.length; } catch (e) {} }
@@ -13725,7 +14052,7 @@ async function readFront(c, rotHint, alive, rotN) {
   if (best && best.sc >= 4 && alive()) {
     const q1 = frontQuality(best.t);
     if (q1.noise > 0 || q1.addrBad || !best.t.name) {
-      let t2 = null; try { t2 = parseCardText(await ocr(n, best.r, 'vie', 1800, true, 'max')); } catch (e) {}
+      let t2 = null; try { t2 = parseCardText(await ocr(n, best.r, 'vie', 2600, n.width < 1000 ? 3.2 : 2.2, 'maxflat')); } catch (e) {}   // ảnh thẻ nhỏ: phóng to hơn cho chữ nhỏ; nền hoa văn, chỗ lóa: làm đều nền
       if (t2 && alive() && frontQuality(t2).q > q1.q) {
         for (const k of ['id', 'dob', 'gender', 'expiry', 'issue']) if (!t2[k] && best.t[k]) t2[k] = best.t[k];   // ô lần đọc sau thiếu thì lấy từ lần đầu
         if (!t2.noExp && best.t.noExp) t2.noExp = true;
@@ -13733,18 +14060,52 @@ async function readFront(c, rotHint, alive, rotN) {
       }
     }
   }
+  if (best) best.t.rot = best.r;   // chiều đọc được chữ: mã QR thẻ cũ nằm góc trên bên phải theo chiều này
   return best && best.sc >= 4 ? best.t : null;
+}
+/* Một vùng của thẻ (tỉ lệ theo chiều rộng, chiều cao) sau khi xoay rot độ. */
+function cardZone(c, rot, x0, y0, x1, y1) {
+  const swap = rot === 90 || rot === 270, W = swap ? c.height : c.width, H = swap ? c.width : c.height;
+  const t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d'); x.translate(W / 2, H / 2); x.rotate(rot * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2);
+  const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(W * (x1 - x0))); o.height = Math.max(1, Math.round(H * (y1 - y0)));
+  o.getContext('2d').drawImage(t, W * x0, H * y0, o.width, o.height, 0, 0, o.width, o.height); dropCanvas(t);
+  return o;
+}
+/* Mặt sau thẻ chụp trên nền hoa văn, hoặc vân tay to làm bộ đọc chữ bỏ qua cả ảnh: tìm thẻ trong ảnh, đọc riêng dải mã ở cạnh dưới
+   (thẻ lộn ngược thì ở cạnh trên), làm đều nền trước khi đọc; đọc hai cỡ chữ và ghép lại, số kiểm tra trong dải mã loại kết quả sai. */
+async function readMrzZone(it, alive) {
+  let c = it.c; try { const r = SB().normalize ? SB().normalize(c) : null; if (r && r.canvas) c = r.canvas; } catch (e) {}
+  if (!isCard(c) || c.width < c.height) return null;
+  for (const rot of [0, 180]) {
+    const z = cardZone(c, rot, 0, 0.56, 1, 1); let t = '';
+    try { t = await ocr(z, 0, 'eng', 1200, true, 'flat'); } catch (e) {}
+    if (!alive()) { dropCanvas(z); return null; }
+    let m = parseMRZ(t);
+    if (m && !(m.dob && m.exp)) { let t2 = ''; try { t2 = await ocr(z, 0, 'eng', 860, true, 'flat'); } catch (e) {} t += '\n' + t2; m = parseMRZ(t); }
+    dropCanvas(z);
+    if (m && (m.id || m.dob || m.exp)) {
+      /* ngày cấp ở góc trên bên trái mặt sau (thẻ gắn chip): đọc riêng vùng đó */
+      let top = ''; try { const tz = cardZone(c, rot, 0, 0, 0.62, 0.42); top = await ocr(tz, 0, 'eng', 1200, true, 'flat'); dropCanvas(tz); } catch (e) {}
+      return { text: t, top, rot, card: c };
+    }
+  }
+  return null;
 }
 async function readRest(ev, items, eng) {
   const alive = () => S.ev === ev && !ev.stopped;
   const upd = () => { if (alive()) renderEv(ev); };
   const task = async (label, fn) => { if (!alive()) return; const key = {}; ev.pending.set(key, label); upd(); try { await fn(); } catch (e) { console.warn(e); } finally { ev.pending.delete(key); upd(); } };
   let frontJob = null;
-  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0); }); };
+  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0);
+    if (!ev.qr && r && r.oldFront && alive()) {   /* mặt trước thẻ gắn chip (có mã QR ở góc): đọc kỹ lại mã QR */
+      let q = null; try { q = await qrCardHard(it.c, alive, r.rot); } catch (e) {}
+      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, r.rot); } catch (e) {} if (big) dropCanvas(big); }   /* ảnh gốc đủ nét hơn bản thu nhỏ */
+      if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } } } }); };
   if (ev.front) startFront(ev.front);
   const hold = {}; if (!ev.front) ev.pending.set(hold, 'đọc chữ in trên thẻ');   // còn chờ xem ảnh nào là mặt trước
   const cands = [];
-  const jobs = items.filter(it => it !== ev.front).map(it => task(isShot(it.c) ? 'đọc tin nhắn' : isCard(it.c) ? 'đọc mặt sau' : 'đọc ảnh', async () => {
+  const jobs = items.filter(it => it !== ev.front).map(it => task(isShot(it.c) ? 'đọc ảnh chụp màn hình' : isCard(it.c) ? 'đọc mặt sau' : 'đọc ảnh', async () => {
     const portrait = it.c.height > it.c.width;
     let text = await eng(it, 0); if (text == null || !alive()) return;
     let k = classify(ev, it, text, 0);
@@ -13757,7 +14118,46 @@ async function readRest(ev, items, eng) {
         if ((k = classify(ev, it, text, rot))) break;
       }
     }
+    if ((!k || (k === 'back' && !ev.mrz)) && !isShot(it.c) && alive()) {
+      const r = await readMrzZone(it, alive);
+      if (r && alive()) {
+        const k2 = classify(ev, it, r.text, r.rot);
+        if (k2 === 'back' || (!k && ev.mrzPart)) {
+          k = 'back'; it.rot = r.rot;
+          const tt = parseCardText(r.top), bt = ev.backTxt || (ev.backTxt = parseCardText(''));
+          if (!bt.issue) bt.issue = tt.issue || tt.issueGuess || ''; if (!bt.issueGuess && tt.issueGuess) bt.issueGuess = tt.issueGuess;
+          if (!bt.back) bt.back = Math.max(1, tt.back);
+        }
+      }
+    }
     if (k === 'front') startFront(it);
+    if (k === 'info' && ev.infoItem === it) {
+      let tv = ''; try { tv = await ocr(it.c, it.rot || 0, 'vie', 1800, true); } catch (e) {}
+      if (alive()) { const a = parseInfo(tv), e = ev.infoEng || {}; ev.info = { id: a.id || e.id, oldId: a.oldId || e.oldId, name: a.name, gender: a.gender || e.gender, dob: a.dob || e.dob, address: a.address, issue: a.issue || e.issue }; }
+    }
+    /* số điện thoại đọc từ ảnh: đọc lại lần nữa với cách xử lý ảnh khác; hai lần khác nhau thì báo để kiểm tra */
+    if (k === 'sms' && ev.sms && ev.sms.phones.length && !ev.sms.checked) {
+      ev.sms.checked = true;
+      const p1 = ev.sms.phones[0], reads = [p1];
+      let t2 = null; try { t2 = await ocr(it.c, it.rot || 0, 'eng', 2400, true, 'alt'); } catch (e) {}
+      if (t2 && alive()) { const q = parseSMS(t2).phones[0]; if (q) reads.push(q); }
+      if (reads.length > 1 && reads[1] === p1) ev.sms.phoneSure = true;
+      else if (reads.length > 1 && alive()) {
+        /* hai lần đọc khác nhau (thường do ảnh tin nhắn nhỏ, ví dụ nằm trong trang A4 ghép): đọc lần ba ở độ phân giải cao hơn,
+           lấy từng chữ số theo đa số và chỉ ra chữ số nào còn chưa chắc. Không coi là chắc chắn: hai lần đọc có thể sai giống nhau. */
+        let t3 = null; try { t3 = await ocr(it.c, it.rot || 0, 'eng', 3500, 4.4); } catch (e) {}
+        if (t3 && alive()) { const q = parseSMS(t3).phones[0]; if (q) reads.push(q); }
+        const same = reads.filter(r => r.length === p1.length); let v = '', marks = '';
+        for (let i = 0; i < p1.length; i++) {
+          const cnt = {}; same.forEach(r => { cnt[r[i]] = (cnt[r[i]] || 0) + 1; });
+          const ds = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || (x === p1[i] ? -1 : y === p1[i] ? 1 : 0));
+          v += ds[0]; marks += ds.length > 1 ? '[' + ds.join('/') + ']' : ds[0];
+        }
+        ev.sms.phones = [v].concat(ev.sms.phones.slice(1));
+        ev.sms.phoneAlt = [...new Set(reads.filter(r => r !== v))]; ev.sms.phoneMarks = /\[/.test(marks) ? marks : '';
+        ev.sms.small = !!it.sheet || Math.min(it.c.width, it.c.height) < 720;
+      }
+    }
     if (k === 'back' && ev.newBack === it && !(ev.qr && ev.qr.address)) {
       let tv = null; try { tv = parseCardText(await ocr(it.c, it.rot || 0, 'vie', 1800, true, 'max')); } catch (e) {}
       if (tv && alive()) ev.backVie = tv;
@@ -13779,11 +14179,11 @@ async function addFromCanvases(canvases) {
   if (!canvases.length) { busyMsg(''); return; }
   canvases = canvases.map(c => fit(c, WORK_MAX));
   const parts = [];
-  canvases.forEach((c, n) => { const ps = splitSheet(c); ps.forEach((pc, m) => parts.push({ c: pc, label: canvases.length > 1 || ps.length > 1 ? 'Ảnh ' + (n + 1) + (ps.length > 1 ? ' (phần ' + (m + 1) + ')' : '') : 'Ảnh' })); });
+  canvases.forEach((c, n) => { const ps = splitSheet(c); ps.forEach((pc, m) => parts.push({ c: pc, sheet: ps.length > 1, label: canvases.length > 1 || ps.length > 1 ? 'Ảnh ' + (n + 1) + (ps.length > 1 ? ' (phần ' + (m + 1) + ')' : '') : 'Ảnh' })); });
   const ev = newEv(); S.ev = ev;
   $('fromScan').disabled = $('fromFiles').disabled = true;
   try {
-    const items = parts.map((p, i) => ({ c: p.c, i, rot: null, label: p.label }));
+    const items = parts.map((p, i) => ({ c: p.c, i, rot: null, label: p.label, sheet: p.sheet, src: p.c.srcFile || null }));
     const engP = new Map();
     const eng = (it, rot) => { const k = it.i + ':' + rot; if (!engP.has(k)) engP.set(k, ocr(it.c, rot, 'eng', 1800, Math.max(it.c.width, it.c.height) < 1100).catch(() => { ev.ocrFail = true; return null; })); return engP.get(k); };
     items.filter(it => isShot(it.c)).forEach(it => eng(it, 0));   // tin nhắn: bắt đầu đọc ngay, song song với tìm mã QR
@@ -13996,13 +14396,15 @@ $('fSmsFile').onchange = async e => {
 F('sms').addEventListener('input', () => { if (F('sms').value.trim().length > 15) smsIntoForm(F('sms').value); });
 /* ghi nhận ô người dùng tự sửa trước khi các xử lý khác chạy (pha capture) */
 ['input', 'change'].forEach(t => $('cifForm').addEventListener(t, e => touch(e.target), true));
-F('prov').onchange = () => { fillWard(F('prov').value === '' ? null : +F('prov').value, '', S.alt); wardSum(); fullAddr(); markReq(); };
-F('ward').addEventListener('change', () => { wardSum(); fullAddr(); });
+F('prov').onchange = () => { fillWard(F('prov').value === '' ? null : +F('prov').value, '', S.alt); wardSum(); autoAddr(); fullAddr(); markReq(); };
+F('ward').addEventListener('change', () => { wardSum(); autoAddr(); fullAddr(); });
 F('wardq').addEventListener('input', () => { clearTimeout(wardT); wardT = setTimeout(() => wardSearch(false), 120); });
 F('wardq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(wardT); wardSearch(true); if (!$('wardList').hidden && wardRes.length) pickWard(wardRes[0]); } else if (e.key === 'Escape') closeWardList(); });
 $('wardList').addEventListener('click', e => { const b = e.target.closest('.witem'); if (b) pickWard(wardRes[+b.dataset.i]); });
 F('noexp').onchange = () => { F('expiry').disabled = F('noexp').checked; if (F('noexp').checked) F('expiry').value = ''; markReq(); };
-F('addr1').addEventListener('input', countAddr);
+F('addr1').addEventListener('input', () => { S.addrAuto = ''; countAddr(); });
+/* ô đang giữ "xã, tỉnh" tự điền: chạm vào là chọn hết, gõ thôn/xóm đè lên luôn (xã, tỉnh vẫn tự ghép vào địa chỉ đầy đủ) */
+F('addr1').addEventListener('focus', () => { const el = F('addr1'); if (S.addrAuto && el.value.trim() === S.addrAuto) setTimeout(() => { try { el.setSelectionRange(0, el.value.length); } catch (e) { try { el.select(); } catch (e2) {} } }, 0); });
 F('dob').addEventListener('change', () => { if (S.ev) renderEv(S.ev); });
 F('issue').addEventListener('change', () => {
   if (S.ev) { renderEv(S.ev); return; }   // nơi cấp và hạn thẻ tính lại theo ngày cấp mới (ô chưa bị sửa tay)
@@ -14021,7 +14423,7 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
 
 /* dùng cho kiểm thử */
-window.__cif = { frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
+window.__cif = { adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
 })();
 
 </script>
