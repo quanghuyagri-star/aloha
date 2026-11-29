@@ -197,6 +197,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
   background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;
   font-size:14px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;
 }
+.ver{font:400 11px/1 ui-monospace,monospace;color:var(--muted);vertical-align:middle;margin-inline-start:6px;letter-spacing:.02em}
 #toast.on{opacity:1;transform:none;pointer-events:auto}
 #toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline;padding:4px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}.btn:active:not(:disabled){transform:none}}
@@ -267,6 +268,8 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .nhint{font-size:12.5px;color:var(--danger);font-weight:600}
 .chk.small{min-height:34px;font-size:13.5px;font-weight:500}
 .optbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.biorow{margin:2px 0 10px}
+.biorow .hint{margin:8px 0 0;text-align:center}
 .optfix{border:1px dashed var(--line);border-radius:12px;padding:8px 12px;align-items:end}
 .optfix .hint{margin:0 0 6px;font-size:12px}
 @media (max-width:560px){.optfix.fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
@@ -367,7 +370,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu</h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 18:36</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -500,6 +503,7 @@ body.camopen{overflow:hidden}
       <p class="hint" id="lockHint"></p>
       <div class="users" id="userList" role="radiogroup" aria-label="Người dùng"></div>
       <div class="fld" id="nameRow"><label for="uname">Tên người dùng</label><input id="uname" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Ví dụ: Huy"></div>
+      <div class="biorow" id="bioRow" hidden><button class="btn primary" id="bioBtn" type="button">Mở bằng Face ID / vân tay</button><p class="hint">hoặc nhập mã PIN bên dưới.</p></div>
       <div class="fld"><label for="pin1">Mã PIN (4 đến 8 chữ số)</label><input class="pinin" id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
       <div class="fld" id="pin2Row"><label for="pin2">Nhập lại mã PIN</label><input class="pinin" id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
       <div class="err" id="pinErr" aria-live="polite"></div>
@@ -613,11 +617,16 @@ body.camopen{overflow:hidden}
           <button class="btn danger" id="resetBtn">Reset</button>
           <button class="btn" id="lockBtn">Khóa / đổi người dùng</button>
         </div>
+        <div class="confirm" id="bioAsk" hidden>
+          <p id="bioMsg">Lần sau mở nhanh bằng Face ID hoặc vân tay, khỏi gõ mã PIN? Máy sẽ hỏi quét một đến hai lần để cài đặt. Mã PIN vẫn dùng được như cũ.</p>
+          <div class="btnrow"><button class="btn primary" id="bioOn" type="button">Bật</button><button class="btn" id="bioNo" type="button">Để sau</button></div>
+        </div>
+        <p class="hint" id="bioOnMsg" hidden>Đang bật mở bằng Face ID / vân tay trên máy này. <button class="linkbtn" id="bioOff" type="button">Tắt</button></p>
         <div class="confirm" id="resetBox" hidden>
           <p id="resetMsg"></p>
           <div class="btnrow"><button class="btn danger" id="resetYes">Xóa hết</button><button class="btn" id="resetNo">Thôi</button></div>
         </div>
-        <p class="hint">Dữ liệu khách hàng chỉ nằm trên máy này, được mã hóa bằng mã PIN và không gửi đi đâu. Mã PIN chỉ hỏi khi mở ứng dụng; bấm "Khóa / đổi người dùng" trước khi đưa máy cho người khác. Nên mở ứng dụng từ biểu tượng ngoài màn hình chính và xuất Excel thường xuyên: Safari có thể xóa dữ liệu của trang web không mở trong nhiều ngày.</p>
+        <p class="hint">Dữ liệu khách hàng chỉ nằm trên máy này, được mã hóa bằng mã PIN và không gửi đi đâu. Mã PIN (hoặc Face ID / vân tay) chỉ hỏi khi mở ứng dụng; bấm "Khóa / đổi người dùng" trước khi đưa máy cho người khác. Nên mở ứng dụng từ biểu tượng ngoài màn hình chính và xuất Excel thường xuyên: Safari có thể xóa dữ liệu của trang web không mở trong nhiều ngày.</p>
       </div>
     </div>
   </section>
@@ -12773,15 +12782,22 @@ function qrCardCorners(c) {
 async function qrCardHard(c, alive, rot) {
   let n = null; try { const r = SB().normalize ? SB().normalize(c) : null; n = r && r.canvas; } catch (e) {}
   if (!n) return null;
-  const W = n.width, H = n.height, t = Math.round(Math.min(W, H) * 0.38);
-  for (const [x, y] of rot === 0 ? [[W - t, 0]] : rot === 180 ? [[0, H - t]] : [[W - t, 0], [0, H - t]]) {
-    for (const zoom of [3, 4]) {
-      const out = Math.min(1600, Math.round(t * zoom)), c2 = document.createElement('canvas'); c2.width = c2.height = out;
-      const cx = c2.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(n, x, y, t, t, 0, 0, out, out);
-      const px = cx.getImageData(0, 0, out, out).data; dropCanvas(c2);
-      for (const [m, C] of zoom === 3 ? [[1, 5], [1, 3], [1, 7], [0.9, 5], [1.1, 5]] : [[1, 5], [1, 3], [1, 7], [0.9, 3], [0.8, 5], [1, 2]]) {
-        await tick(); if (alive && !alive()) return null;
-        const q = qrRead(adaptBin(px, out, out, C, Math.max(3, Math.round(0.005 * W * (out / t) * m))), out, out, 'dontInvert'); if (q) return q;
+  const W = n.width, H = n.height;
+  const corners = rot === 0 ? [[1, 0]] : rot === 180 ? [[0, 1]] : [[1, 0], [0, 1]];   // [góc phải trên], [góc trái dưới] khi thẻ lộn ngược
+  for (const [cx1, cy1] of corners) {
+    for (const tf of [0.38, 0.46]) {
+      const t = Math.round(Math.min(W, H) * tf), x = cx1 ? W - t : 0, y = cy1 ? H - t : 0;
+      for (const zoom of [4, 3, 5]) {
+        const out = Math.min(1500, Math.round(t * zoom)), c2 = document.createElement('canvas'); c2.width = c2.height = out;
+        const g = c2.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(n, x, y, t, t, 0, 0, out, out);
+        const px = g.getImageData(0, 0, out, out).data; dropCanvas(c2);
+        if (zoom === 4) { const q0 = qrRead(px, out, out, 'attemptBoth'); if (q0) return q0; }
+        for (const [m, C] of [[1, 6], [1, 4], [1, 2], [0.7, 6], [1.2, 6]]) {
+          await tick(); if (alive && !alive()) return null;
+          /* bán kính lấy ngưỡng ≈ 2 ô của mã QR (mã trên CCCD rộng khoảng 13% chiều ngang thẻ, 41–49 ô) */
+          const q = qrRead(adaptBin(px, out, out, C, Math.max(3, Math.round(0.005 * W * (out / t) * m))), out, out, 'dontInvert');
+          if (q) return q;
+        }
       }
     }
   }
@@ -12791,6 +12807,9 @@ async function qrCardHard(c, alive, rot) {
 const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const tess = {}; let tessLib = null;
 const LANG_PATH = { vie: 'https://tessdata.projectnaptha.com/4.0.0_fast' };
+/* 'num': vẫn bộ chữ tiếng Anh nhưng đặt riêng cho chữ số in nhỏ (ngày cấp ở mặt sau): tìm chữ rải rác, chỉ nhận chữ số và dấu gạch chéo */
+const LANG_BASE = { num: 'eng' };
+const LANG_PARAMS = { num: { tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789/' } };
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load')); document.head.appendChild(s); }); }
 const tessState = {};          // lang -> 'loading' | 'ready'
 let ocrDownUntil = 0, ocrWhy = '';
@@ -12812,10 +12831,11 @@ function getOCR(lang) {
     if (!tessLib) tessLib = (window.Tesseract ? Promise.resolve() : loadScript(TESS_SRC)).catch(e => { tessLib = null; throw e; });
     await tessLib;
     let w = null;
-    if (LANG_PATH[lang]) { try { w = await withTimeout(window.Tesseract.createWorker(lang, 1, { langPath: LANG_PATH[lang] }), 40000, 'load'); } catch (e) { w = null; } }
-    if (!w) w = await window.Tesseract.createWorker(lang);
+    const bl = LANG_BASE[lang] || lang;
+    if (LANG_PATH[bl]) { try { w = await withTimeout(window.Tesseract.createWorker(bl, 1, { langPath: LANG_PATH[bl] }), 40000, 'load'); } catch (e) { w = null; } }
+    if (!w) w = await window.Tesseract.createWorker(bl);
     /* tesseract.js mặc định coi ảnh là một khối chữ; thẻ và tin nhắn có nhiều cột, nhiều dòng nên để tự phân tích bố cục. */
-    try { await w.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }); } catch (e) {}
+    try { await w.setParameters(Object.assign({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' }, LANG_PARAMS[lang] || {})); } catch (e) {}
     return w;
   })();
   tess[lang] = withTimeout(make, 60000, 'load').then(w => { tessState[lang] = 'ready'; return w; }, e => {
@@ -12839,7 +12859,7 @@ function prepOCR(src, rot, max, up, chan) {
   const flat = /flat$/.test(chan || ''), base = flat ? chan.replace(/flat$/, '') : chan;
   for (let i = 0; i < d.length; i += 4) {
     const ch = base === 'alt' ? (dark ? 'max' : 'min') : base;   // 'alt': cách đọc thứ hai (nền tối: kênh sáng nhất; nền sáng: kênh tối nhất, chữ xanh vẫn đậm)
-    const g = ch === 'min' ? Math.min(d[i], d[i + 1], d[i + 2]) : ch === 'max' || dark ? Math.max(d[i], d[i + 1], d[i + 2]) : 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const g = ch === 'min' ? Math.min(d[i], d[i + 1], d[i + 2]) : ch === 'green' && !dark ? d[i + 1] : ch === 'max' || dark ? Math.max(d[i], d[i + 1], d[i + 2]) : 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
     d[i] = d[i + 1] = d[i + 2] = dark ? 255 - g : g;
   }
   /* '…flat': chia cho độ sáng nền quanh từng điểm (hoa văn màu, chỗ lóa, bóng đổ trên thẻ thành nền trắng đều, chữ giữ màu tối) */
@@ -12974,7 +12994,14 @@ const ADMIN_W = /^(xa|phuong|huyen|quan|tinh|thi|tran|thanh|tp|tx|so|to|thon|xom
 function cleanAddrTail(s) {
   let t = String(s || '').replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/\s+/g, ' ').trim(), prev;
   do { prev = t; t = t.replace(/\s+\.+\s*[^\s,.]{0,3}$/u, '').replace(/\s*[.\-–—:;]+\s*(?=\S*\p{L})[^\s,]{1,3}$/u, '').replace(/[\s,.\-–—:;]+$/u, ''); } while (t !== prev);
-  return t;
+  /* chữ thừa ở cuối: một tiếng ngắn viết thường đứng sau tên riêng (hoa văn chìm trên thẻ đọc lẫn vào), vd "Xóm Đức Thành sò" */
+  const w = t.split(' ');
+  while (w.length >= 3) {
+    const last = w[w.length - 1], before = w[w.length - 2];
+    if (!/^\p{Ll}{1,3}$/u.test(last) || !/^[\p{Lu}\d]/u.test(before)) break;   // địa chỉ không bao giờ kết thúc bằng một tiếng thường ngắn
+    w.pop();
+  }
+  return w.join(' ');
 }
 function cleanAddrLead(s) {
   const w = String(s || '').split(' '); let k = 0;
@@ -13031,7 +13058,14 @@ function parseCardText(text) {
     const parts = [rest.replace(/^[^\p{L}\d]+/u, '')];
     for (let j = i + 1; j < Math.min(L.length, i + 3); j++) { if (ANY_LAB.test(U[j]) || DATE_IN.test(L[j])) break; parts.push(L[j]); }
     const p = parts.map((x, k) => { x = x.replace(/[\p{Lm}\p{Sk}]/gu, ' ').replace(/[^\p{L}\d\s,.\/-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s,.\-]+|[\s,.\-]+$/g, ''); return cleanAddrTail(k ? cleanAddrLead(x) : fixHamletWord(x)); }).filter(x => x.replace(/[^\p{L}\d]/gu, '').length >= 3);
-    return p.length ? p : '';
+    const keep = p.filter((x, k) => {
+      if (!k) return true;
+      const ws = x.split(/[\s,]+/).filter(v => v.replace(/[^\p{L}\d]/gu, '').length);
+      if (ws.length >= 2 && ws.filter(v => badWord(v.replace(/[^\p{L}\d-]/gu, ''))).length * 2 >= ws.length) return false;
+      /* dòng toàn tiếng rời rạc 1–2 chữ cái, không có dấu phẩy: hoa văn chìm đọc ra, không phải địa chỉ */
+      return !(!/,/.test(x) && ws.length >= 4 && ws.filter(v => v.replace(/[^\p{L}\d]/gu, '').length <= 2).length * 2 >= ws.length);
+    });
+    return keep.length ? keep : '';
   }) || [];
   out.address = out.addrParts.join(', ');
   /* mặt trước thẻ cũ, nhãn "Nơi thường trú" đọc không ra: lấy dòng địa chỉ cuối cùng tra được ra xã (quê quán ở phía trên nên đi từ dưới lên, gặp quê quán thì dừng) */
@@ -13061,6 +13095,18 @@ function parseCardText(text) {
   return out;
 }
 /* Số CCCD mã hóa thế kỷ + giới tính (chữ số thứ 4) và năm sinh (chữ số 5-6): dùng để soát lỗi đọc. */
+/* 3 chữ số đầu của số CCCD là mã tỉnh nơi đăng ký khai sinh — Phụ lục 1, Thông tư 07/2016/TT-BCA.
+   Dãy dưới đây xếp đúng thứ tự 63 tỉnh cũ trong bảng VN.op, nên tra ra tỉnh cũ rồi suy ra tỉnh mới. */
+const PROV_CODES = '001002004006008010011012014015017019020022024025026027030031033034035036037038040042044045046048049051052054056058060062064066067068070072074075077079080082083084086087089091092093094095096';
+let PCODE = null;
+function provFromId(id) {
+  if (!/^\d{12}$/.test(id || '')) return null;
+  if (!PCODE) { PCODE = {}; for (let i = 0; i * 3 < PROV_CODES.length; i++) PCODE[PROV_CODES.slice(i * 3, i * 3 + 3)] = i; }
+  const oi = PCODE[id.slice(0, 3)], P = oi == null ? null : VN.op[oi];
+  if (!P) return null;
+  for (const dst of P[2]) for (const w of dst[2]) if (w[2] && w[2].length) return Math.floor(w[2][0] / 1000);
+  return null;
+}
 function idAgrees(id, dob, gender) {
   if (!/^\d{12}$/.test(id || '')) return null;
   const c = +id[3], yy = id.slice(4, 6);
@@ -13119,6 +13165,78 @@ const Vault = {
   async putJSON(name, o) { await this.put(name, new TextEncoder().encode(JSON.stringify(o))); },
   async getJSON(name) { const b = await this.get(name); return b ? JSON.parse(new TextDecoder().decode(b)) : null; },
   async wipe(pid) { for (const n of ['meta', 'state', 'tpl']) await DB.del(this.K(n, pid)); if (pid === this.pid) this.key = null; }
+};
+/* Mở bằng Face ID / vân tay: máy giữ một "chìa" riêng cho trang này, chỉ trả ra sau khi quét mặt/vân tay đúng.
+   Dùng chìa đó mã hóa mã PIN rồi cất trên máy, nên quét xong là mở được kho dữ liệu như gõ PIN. Không có mã PIN thì
+   chìa này cũng vô dụng, và ngược lại: thiếu một trong hai không mở được. Mã PIN vẫn dùng bình thường khi cần. */
+const Bio = {
+  async can() { try { return !!(window.isSecureContext && window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } },
+  k: pid => 'bio:' + (pid || ''),
+  async rec(pid) { try { return await DB.get(this.k(pid)); } catch (e) { return null; } },
+  async forget(pid) { try { await DB.del(this.k(pid)); } catch (e) {} },
+  async aes(secret, salt) {
+    const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('quet-cif-bio') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async get(id, opt) {
+    const a = await navigator.credentials.get({ publicKey: Object.assign({
+      challenge: crypto.getRandomValues(new Uint8Array(32)), timeout: 60000, userVerification: 'required',
+      allowCredentials: [{ type: 'public-key', id: id instanceof Uint8Array ? id : new Uint8Array(id), transports: ['internal'] }]
+    }, opt) });
+    return a ? (a.getClientExtensionResults ? a.getClientExtensionResults() : {}) : null;
+  },
+  pend: null,   // Safari chỉ cho hỏi sinh trắc học ngay sau một cú bấm: nếu cần lần quét thứ hai thì chờ người dùng bấm tiếp
+  async save(pid, pin, id, salt, prf) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await this.aes(prf, salt), new TextEncoder().encode(pin)));
+    await DB.set(this.k(pid), { v: 1, how: 'prf', id, salt, iv, ct });
+  },
+  async start(pid, pin, name) {
+    const salt = crypto.getRandomValues(new Uint8Array(32)), who = name || 'Người dùng';
+    this.pend = null;
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'Máy quét tài liệu' },
+      user: { id: new TextEncoder().encode('u' + (pid || '0')), name: who, displayName: who },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+      timeout: 60000, attestation: 'none', extensions: { prf: { eval: { first: salt } }, largeBlob: { support: 'preferred' } }
+    } });
+    if (!cred) throw new Error('no-cred');
+    const made = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}, id = new Uint8Array(cred.rawId);
+    const first = made.prf && made.prf.results && made.prf.results.first;
+    if (first) { await this.save(pid, pin, id, salt, new Uint8Array(first)); return 'done'; }   // xong trong một lần quét
+    const prfOK = !!(made.prf && made.prf.enabled), blobOK = !!(made.largeBlob && made.largeBlob.supported);
+    if (!prfOK && !blobOK) throw new Error('no-prf');
+    this.pend = { pid, pin, id, salt, blob: !prfOK };
+    return 'again';
+  },
+  async finish() {
+    const q = this.pend; if (!q) throw new Error('no-pend');
+    this.pend = null;
+    if (!q.blob) {
+      const r = await this.get(q.id, { extensions: { prf: { eval: { first: q.salt } } } });
+      const prf = r && r.prf && r.prf.results && r.prf.results.first;
+      if (prf) { await this.save(q.pid, q.pin, q.id, q.salt, new Uint8Array(prf)); return 'done'; }
+    }
+    const dk = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, dk, new TextEncoder().encode(q.pin)));
+    const w = await this.get(q.id, { extensions: { largeBlob: { write: ct } } });
+    if (w && w.largeBlob && w.largeBlob.written) { await DB.set(this.k(q.pid), { v: 1, how: 'blob', id: q.id, iv, dk }); return 'done'; }
+    throw new Error('no-prf');
+  },
+  async unlock(pid) {
+    const rec = await this.rec(pid); if (!rec) return null;
+    if (rec.how === 'blob') {
+      const r = await this.get(rec.id, { extensions: { largeBlob: { read: true } } });
+      const b = r && r.largeBlob && r.largeBlob.blob; if (!b) return null;
+      return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv }, rec.dk, new Uint8Array(b)));
+    }
+    const r = await this.get(rec.id, { extensions: { prf: { eval: { first: rec.salt } } } });
+    const prf = r && r.prf && r.prf.results && r.prf.results.first; if (!prf) return null;
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv }, await this.aes(new Uint8Array(prf), rec.salt), rec.ct));
+  }
 };
 const Users = {
   async list() {
@@ -13280,7 +13398,7 @@ async function buildWorkbook(T, list) {
 
 /* ---------- trạng thái & giao diện ---------- */
 const S = { customers: [], tpl: null, cardLast: null, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {} };
-let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0, warmT = 0;
+let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0, warmT = 0, lastPin = '', bioBusy = false;   // lastPin: giữ trong bộ nhớ lúc đang mở, để bật Face ID; xóa khi khóa
 const stateObj = () => ({ customers: S.customers, tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport, cardLast: S.cardLast || null });
 async function persist() { S.lastChange = Date.now(); await Vault.putJSON('state', stateObj()); }
 const mask = (s, a, b) => s ? s.slice(0, a) + '•'.repeat(Math.max(2, s.length - a - b)) + s.slice(-b) : '';
@@ -13291,13 +13409,15 @@ function showTab(cif) {
   $('scanView').hidden = cif; $('cifView').hidden = !cif; $('count').hidden = cif;
   if (cif) openCif();
 }
-const LOCK = { mode: 'pick', pid: null, users: [], shown: 'new' };   // shown: khung đang hiện (lúc mở trang là khung tạo người dùng)
+const LOCK = { mode: 'pick', pid: null, users: [], shown: 'new', bioOK: false, bioHas: {} };   // shown: khung đang hiện (lúc mở trang là khung tạo người dùng)
 async function openCif() {
   if (Vault.key) { showMain(); return; }
   LOCK.users = await Users.list();
   if (!LOCK.users.length) LOCK.mode = 'new';
   else if (LOCK.mode !== 'new') LOCK.mode = 'pick';
   if (!LOCK.users.some(u => u.id === LOCK.pid)) { const last = await DB.get('lastUser'); LOCK.pid = LOCK.users.some(u => u.id === last) ? last : LOCK.users.length ? LOCK.users[0].id : null; }
+  LOCK.bioOK = await Bio.can(); LOCK.bioHas = {};
+  for (const u of LOCK.users) LOCK.bioHas[u.id] = !!(await Bio.rec(u.id));
   renderLock();
 }
 function renderLock() {
@@ -13314,7 +13434,9 @@ function renderLock() {
   $('pinGo').textContent = pick ? 'Mở' : 'Tạo người dùng';
   if (LOCK.shown !== LOCK.mode) { $('pin1').value = ''; $('pin2').value = ''; if (!pick) $('uname').value = ''; }   // vẫn khung cũ: giữ chữ đã gõ trong lúc ứng dụng đang mở
   LOCK.shown = LOCK.mode;
-  setTimeout(() => { try { (pick ? $('pin1') : $('uname')).focus(); } catch (e) {} }, 50);
+  const bio = !!(pick && LOCK.bioOK && LOCK.bioHas[LOCK.pid]);
+  $('bioRow').hidden = !bio;
+  setTimeout(() => { try { (pick ? (bio ? $('bioBtn') : $('pin1')) : $('uname')).focus(); } catch (e) {} }, 50);
 }
 async function pinGo() {
   if (unlocking) return;
@@ -13338,13 +13460,42 @@ async function pinGo() {
       const st = await Vault.getJSON('state') || {};
       Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
     }
-    await shareTemplate();
-    await DB.set('lastUser', Vault.pid);
-    S.who = (LOCK.users.find(u => u.id === Vault.pid) || (await Users.list()).find(u => u.id === Vault.pid) || {}).name || '';
-    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-    $('pinErr').textContent = ''; showMain();
+    lastPin = p1;
+    await finishUnlock();
   } catch (e) { $('pinErr').textContent = 'Không mở được dữ liệu: ' + (e && e.message || e); }
   finally { unlocking = false; }
+}
+async function finishUnlock() {
+  await shareTemplate();
+  await DB.set('lastUser', Vault.pid);
+  S.who = (LOCK.users.find(u => u.id === Vault.pid) || (await Users.list()).find(u => u.id === Vault.pid) || {}).name || '';
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  $('pinErr').textContent = ''; showMain();
+}
+/* Mở bằng Face ID / vân tay: lấy lại mã PIN đã cất rồi mở kho như bình thường. */
+async function bioGo() {
+  if (unlocking) return;
+  const pid = LOCK.pid;
+  unlocking = true; $('pinErr').textContent = 'Đang chờ xác thực…';
+  try {
+    const pin = await Bio.unlock(pid);
+    if (pin == null) { $('pinErr').textContent = 'Máy chưa trả lời được. Nhập mã PIN.'; return; }
+    if (!(await Vault.unlock(pin, pid))) {
+      await Bio.forget(pid); LOCK.bioHas[pid] = false; renderLock();
+      $('pinErr').textContent = 'Mã PIN đã đổi: nhập lại mã PIN một lần rồi bật lại Face ID.'; return;
+    }
+    wrong = 0; lastPin = pin;
+    const st = await Vault.getJSON('state') || {};
+    Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
+    await finishUnlock();
+  } catch (e) {
+    $('pinErr').textContent = e && e.name === 'NotAllowedError' ? 'Chưa xác thực được (đã hủy hoặc quá giờ). Bấm lại hoặc nhập mã PIN.' : 'Không mở được bằng Face ID. Nhập mã PIN.';
+  } finally { unlocking = false; }
+}
+async function bioUI() {
+  const pid = Vault.pid, rec = await Bio.rec(pid), asked = await DB.get('bioAsk:' + (pid || ''));
+  $('bioOnMsg').hidden = !rec;
+  $('bioAsk').hidden = !(LOCK.bioOK && !rec && lastPin && !asked);
 }
 /* File mẫu có sẵn chỉ cần mã chi nhánh một lần trên mỗi máy: bản đã mở khóa được giữ chung cho mọi người dùng trên máy này. */
 async function shareTemplate() {
@@ -13360,7 +13511,7 @@ async function shareTemplate() {
 }
 function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
 function lockNow(msg) {
-  LOCK.shown = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
+  LOCK.shown = null; lastPin = ''; Bio.pend = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
   clearTimeout(warmT); stopOCR();
   if (!$('cifView').hidden) openCif();
   if (msg) toast(msg);
@@ -13368,7 +13519,7 @@ function lockNow(msg) {
 function poke() { clearTimeout(idleT); }   // không tự khóa khi ứng dụng đang mở: chỉ hỏi mã PIN lúc mở ứng dụng hoặc sau khi bấm Khóa
 /* Nạp sẵn bộ đọc chữ khi mở danh sách, để lúc đưa ảnh vào là đọc được ngay. */
 function showMain() {
-  $('cifLock').hidden = true; $('cifMain').hidden = false; $('whoName').textContent = S.who || ''; renderTpl(); renderList(); updateScanBtn(); poke();
+  $('cifLock').hidden = true; $('cifMain').hidden = false; bioUI(); $('whoName').textContent = S.who || ''; renderTpl(); renderList(); updateScanBtn(); poke();
   if (S.pendingScan) { S.pendingScan = false; fromScanPages(); }
   clearTimeout(warmT); warmT = setTimeout(() => { if (Vault.key && navigator.onLine !== false) warmOCR(); }, 1500);
 }
@@ -13443,9 +13594,9 @@ function cardSum() {
   $('cardSum').textContent = [c.flag === 'Y' ? 'Phát hành (Y)' : 'Không phát hành (N)', (CARD_TYPES.find(x => x[0] === c.type) || ['', c.type])[1], c.recv, c.issue].join(' · ');
 }
 /* nhãn nguồn bên cạnh từng ô: "✓" là đã khớp với một nguồn thứ hai; nhãn vàng là cần nhìn lại thẻ */
-const SRC_TXT = { idnum: 'Theo số CCCD', info: 'Ảnh thông tin', auto: 'Theo xã, tỉnh', qr: 'QR', ocr: 'Chữ in', mrz: 'Mặt sau', back: 'Mặt sau', sms: 'Tin nhắn', calc: 'Tự tính', rule: 'Theo ngày cấp', card: 'Theo thẻ', conv: 'Đổi xã mới', pick: 'Chọn lại' };
-const SRC_TIP = { idnum: 'Chữ số thứ 4 của số CCCD: chẵn là nam, lẻ là nữ', info: 'Lấy từ ảnh chụp màn hình thông tin CCCD (dữ liệu của mã QR)', auto: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh', qr: 'Lấy từ mã QR trên thẻ', ocr: 'Đọc từ chữ in trên thẻ: nhìn lại thẻ', mrz: 'Lấy từ dòng mã ở mặt sau thẻ', back: 'Đọc từ chữ in ở mặt sau thẻ', sms: 'Lấy từ tin nhắn 1414', calc: 'Tính theo mốc tuổi đổi thẻ: đối chiếu với thẻ', rule: 'Theo ngày cấp thẻ', card: 'Theo địa chỉ trên thẻ', conv: 'Đổi từ xã cũ trên thẻ sang xã mới', pick: 'Xã cũ được chia cho nhiều xã mới: chọn đúng xã' };
-const SRC_CHK = new Set(['ocr', 'calc', 'pick', 'auto']);
+const SRC_TXT = { birth: 'Nơi khai sinh', rev: 'Suy từ thẻ', idnum: 'Theo số CCCD', info: 'Ảnh thông tin', auto: 'Theo xã, tỉnh', qr: 'QR', ocr: 'Chữ in', mrz: 'Mặt sau', back: 'Mặt sau', sms: 'Tin nhắn', calc: 'Tự tính', rule: 'Theo ngày cấp', card: 'Theo thẻ', conv: 'Đổi xã mới', pick: 'Chọn lại' };
+const SRC_TIP = { birth: '3 chữ số đầu của số CCCD là mã tỉnh nơi đăng ký khai sinh: đổi lại nếu khách ở tỉnh khác', rev: 'Suy ra từ ngày hết hạn và số CCCD: đối chiếu với thẻ', idnum: 'Chữ số thứ 4 của số CCCD: chẵn là nam, lẻ là nữ', info: 'Lấy từ ảnh chụp màn hình thông tin CCCD (dữ liệu của mã QR)', auto: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh', qr: 'Lấy từ mã QR trên thẻ', ocr: 'Đọc từ chữ in trên thẻ: nhìn lại thẻ', mrz: 'Lấy từ dòng mã ở mặt sau thẻ', back: 'Đọc từ chữ in ở mặt sau thẻ', sms: 'Lấy từ tin nhắn 1414', calc: 'Tính theo mốc tuổi đổi thẻ: đối chiếu với thẻ', rule: 'Theo ngày cấp thẻ', card: 'Theo địa chỉ trên thẻ', conv: 'Đổi từ xã cũ trên thẻ sang xã mới', pick: 'Xã cũ được chia cho nhiều xã mới: chọn đúng xã' };
+const SRC_CHK = new Set(['ocr', 'calc', 'pick', 'auto', 'rev', 'birth']);
 function setSrc(fid, tag) {
   tag = tag || ''; S.src[fid] = tag;
   const b = $('s_' + fid); if (!b) return;
@@ -13494,7 +13645,7 @@ function markReq() {
 }
 /* Sau khi đọc ảnh xong: ô nào đã nhận diện, ô nào chưa (bấm để nhập tay), ô nào cần nhìn lại thẻ. */
 const FLABEL = { name: 'Họ tên', dob: 'Ngày sinh', gender: 'Giới tính', id: 'Số CCCD', phone: 'Điện thoại', issue: 'Ngày cấp', expiry: 'Hết hạn', place: 'Nơi cấp', prov: 'Tỉnh/TP', ward: 'Phường/xã', addr1: 'Địa chỉ (thôn, xóm, số nhà)', job: 'Nghề nghiệp' };
-const LOOK_WHY = { ocr: 'đọc từ chữ in', calc: 'tự tính', pick: 'xã cũ chia nhiều xã', auto: 'tạm lấy tên xã, tỉnh' };
+const LOOK_WHY = { birth: 'theo mã tỉnh trong số CCCD', ocr: 'đọc từ chữ in', calc: 'tự tính', pick: 'xã cũ chia nhiều xã', auto: 'tạm lấy tên xã, tỉnh', rev: 'suy từ thẻ' };
 function needList() {
   const need = [], look = [];
   for (const fid of REQ) {
@@ -13855,6 +14006,7 @@ function compose(ev) {
     const i = (k === 'name' ? own : ownDob)[src[k]], nk = v => k === 'name' ? enName(v) : v;
     if (vals[k].some((v, j) => j !== i && v && nk(v) === nk(d[k]))) src[k] += '✓';
   }
+    const otherPendingEarly = e => [...e.pending.values()].length > 0;
   /* ngày hết hạn: thẻ (QR, dòng mã, chữ in) trước, không có thì tính theo mốc tuổi */
   let exp = d.expiry || '', expTag = exp ? 'qr' : '', noExp = false;
   const ecand = [[b && b.exp, 'mrz'], [o && o.expiry, 'ocr'], [t && t.expiry, 'back'], [bv && bv.expiry, 'back']];
@@ -13866,8 +14018,19 @@ function compose(ev) {
   else if (!exp && calc) { exp = calc; expTag = 'calc'; n.push({ k: '', t: `Ngày hết hạn tính theo mốc tuổi đổi thẻ: ${dmy(calc)}. Đối chiếu với thẻ.` }); }
   else if (exp && calc && calc !== 'none' && !expTag.includes('✓')) { if (calc === exp) expTag += '✓'; else n.push({ k: '', t: `Ngày hết hạn trên thẻ (${dmy(exp)}) khác ngày tính theo mốc tuổi (${dmy(calc)}). Kiểm tra lại.` }); }
   d.expiry = exp; d.noExp = noExp; src.expiry = expTag;
+  /* Suy ngược: ngày hết hạn trên thẻ chính là sinh nhật tuổi 14/25/40/60, nên thiếu ngày sinh thì lấy ngày và tháng ở ngày hết hạn,
+     còn năm sinh nằm ở chữ số thứ 4 đến thứ 6 của số CCCD. */
+  if (!d.dob && exp && !noExp && /^\d{12}$/.test(d.id || '')) {
+    const cand = (1900 + Math.floor(+d.id[3] / 2) * 100 + +d.id.slice(4, 6)) + '-' + exp.slice(5);
+    if (isoOk(cand) && [14, 25, 40, 60].some(a => addYears(cand, a) === exp)) {
+      d.dob = cand; src.dob = 'rev';
+      n.push({ k: '', t: `Ngày sinh suy ra từ ngày hết hạn và số CCCD: ${dmy(cand)}. Đối chiếu với thẻ.` });
+    }
+  }
+  if (d.id && d.dob && d.gender && idAgrees(d.id, d.dob, d.gender) === false) n.push({ k: 'bad', t: 'Số CCCD không khớp với ngày sinh hoặc giới tính (3 chữ số đầu là tỉnh, chữ số thứ 4 là giới tính và thế kỷ, chữ số 5-6 là năm sinh). Kiểm tra lại.' });
   d.place = placeFor(d.issue); src.place = d.issue ? 'rule' : '';
   if (d.issue) n.push({ k: 'info', t: `Nơi cấp: ${PLACES[d.place]} (theo ngày cấp ${dmy(d.issue)}).` });
+  else if (!ev.manual && (q || o || b || t || bv || zi) && !otherPendingEarly(ev)) n.push({ k: '', t: 'Chưa đọc được ngày cấp. Thẻ gắn chip ghi ngày cấp ở mặt sau, dòng "Ngày, tháng, năm" phía trên bên trái; thẻ căn cước mới ghi ở mặt sau dưới ảnh. Nhập tay rồi chọn lại Nơi cấp nếu cần.' });
   /* trạng thái mặt trước */
   const pend = [...ev.pending.values()], frontPending = pend.some(l => /chữ in/.test(l)), otherPending = pend.some(l => !/chữ in/.test(l));
   if (ev.manual && ev.afterSave) head.push({ k: 'ok', top: true, t: `Đã lưu ${ev.afterSave}. Danh sách có ${S.customers.length} khách. Nhập khách hàng tiếp theo: quét, tải ảnh lên, hoặc gõ vào các ô dưới đây.` });
@@ -13930,6 +14093,11 @@ function compose(ev) {
     d.wardq = a.admin || '';
     if (!a1 && d.ward && d.np != null) { d.addr1 = d.ward + ', ' + VN.np[d.np]; src.addr1 = 'auto'; n.push({ k: '', t: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh làm địa chỉ. Bổ sung nếu biết.' }); }
     else if (!a1) n.push({ k: '', t: 'Địa chỉ trên thẻ không có thôn/xóm hoặc số nhà: nhập vào ô Địa chỉ 1.' });
+  }
+  /* không ảnh nào cho ra địa chỉ: lấy tỉnh theo mã tỉnh trong số CCCD để thu hẹp danh sách xã, người dùng đổi lại nếu khác */
+  if (d.np == null && d.id) {
+    const bp = provFromId(d.id);
+    if (bp != null) { d.np = bp; src.np = 'birth'; n.push({ k: '', t: `Không đọc được địa chỉ trên thẻ. Theo 3 số đầu của số CCCD thì nơi đăng ký khai sinh là ${VN.np[bp]}, đã tạm chọn tỉnh này: chọn tiếp phường/xã, đổi tỉnh nếu khách ở nơi khác.` }); }
   }
   const old = S.customers.find(x => x.id && x.id === d.id && x.uid !== S.edit);
   if (old) n.push({ k: 'bad', t: `Khách hàng này đã có trong danh sách (${old.name}). Lưu sẽ thay thông tin cũ.` });
@@ -14021,6 +14189,7 @@ function fixHamletWord(det) {
 }
 /* Điểm một lần đọc mặt trước: đủ nhãn, tên, số, ngày sinh, địa chỉ tra được xã; trừ chữ rác (chữ cái lẻ trong tên, chữ thường lạc giữa địa chỉ, dấu câu lạc). */
 function frontQuality(t) {
+  if (t && t.__q) return t.__q;
   let noise = 0;
   const nw = String(t.name || '').split(' ').filter(Boolean);
   noise += nw.filter(x => /^[A-Z]$/.test(x) || badWord(x)).length;
@@ -14031,37 +14200,89 @@ function frontQuality(t) {
   let addrBad = false;
   if (t.addrParts && t.addrParts.length) { try { addrBad = !resolveParts(t.addrParts).r.codes.length; } catch (e) {} }
   const q = Math.min(t.front, 4) + (t.name ? 2 : 0) + (t.id ? 1 : 0) + (t.dob ? 1 : 0) + (t.addrParts && t.addrParts.length && !addrBad ? 2 : 0) - noise;
-  return { q, noise, addrBad };
+  const out = { q, noise, addrBad };
+  try { Object.defineProperty(t, '__q', { value: out, enumerable: false }); } catch (e) {}
+  return out;
 }
-/* Mặt trước: cắt đúng thẻ, xoay theo hướng mã QR, đọc chữ tiếng Việt. Không có mã QR thì thử hai chiều. */
-async function readFront(c, rotHint, alive, rotN) {
+/* Ghép kết quả nhiều lần đọc mặt trước: mỗi ô lấy ở lần đọc đáng tin nhất cho ô đó.
+   Chuẩn đối chiếu (ref): họ tên theo dòng mã mặt sau hoặc tin nhắn (đúng chữ cái, thiếu dấu), số CCCD và ngày sinh theo mã QR / dòng mã. */
+function mergeFront(list, ref) {
+  const L = (list || []).filter(Boolean); if (!L.length) return null;
+  ref = ref || {};
+  const Q = new Map(L.map(t => [t, frontQuality(t)]));
+  const out = Object.assign({}, L.slice().sort((x, y) => Q.get(y).q - Q.get(x).q)[0]);
+  const vote = k => {
+    const c = new Map();
+    for (const t of L) if (t[k]) c.set(t[k], (c.get(t[k]) || 0) + 1);
+    if (ref[k] && c.has(ref[k])) return ref[k];
+    let v = '', n = 0; for (const [x, m] of c) if (m > n) { n = m; v = x; }
+    return v;
+  };
+  for (const k of ['id', 'dob', 'gender', 'expiry', 'issue']) { const v = vote(k); out[k] = v || ''; }
+  out.noExp = L.some(t => t.noExp);
+  /* Họ tên: ưu tiên lần đọc khớp chữ cái với dòng mã / tin nhắn; không có thì lần đọc ít chữ lạ nhất. */
+  const names = L.map(t => t.name).filter(x => x && x.split(' ').filter(Boolean).length >= 2);
+  let name = ref.name ? names.find(x => enName(x) === enName(ref.name)) || '' : '';
+  if (!name && names.length) {
+    name = names.map(x => ({ x, bad: x.split(' ').filter(w => /^[\p{Lu}]$/u.test(w) || badWord(w)).length, w: x.split(' ').length }))
+      .sort((p, q) => p.bad - q.bad || q.w - p.w)[0].x;
+  }
+  out.name = name || L.map(t => t.name).find(Boolean) || '';
+  /* Địa chỉ: ưu tiên lần đọc tra ra được xã/phường, rồi lần đọc có cả thôn/xóm. */
+  let bestA = null;
+  for (const t of L) {
+    if (!(t.addrParts && t.addrParts.length)) continue;
+    let r = null; try { r = resolveParts(t.addrParts); } catch (e) {}
+    const codes = r && r.r.codes.length ? r.r.codes.length : 0, how = r && r.r.how;
+    const odd = String((t.addrParts[0] || '')).split(/[\s,]+/).filter(w => w.length > 1 && badWord(w.replace(/[^\p{L}\d-]/gu, ''))).length;
+    const sc = (codes ? 5 : 0) + (how === 'old' || how === 'new' ? 2 : 0) + (codes === 1 ? 1 : 0) + (r && r.r.detail ? 2 : 0) + (r && !r.fuzzy ? 1 : 0) - odd;
+    if (!bestA || sc > bestA.sc) bestA = { sc, t };
+  }
+  if (bestA) { out.addrParts = bestA.t.addrParts; out.address = bestA.t.addrParts.join(', '); }
+  for (const k of ['front', 'back']) out[k] = Math.max.apply(null, L.map(t => t[k] || 0));
+  out.oldFront = L.some(t => t.oldFront);
+  return out;
+}
+/* Các cách xử lý ảnh cho mặt trước, theo thứ tự thử: nền đều (chữ nhỏ), kênh sáng nhất (nền hoa văn), cả hai. */
+const FRONT_PREP = [{ chan: 'flat', max: 1800, up: 2.2 }, { chan: 'max', max: 2600, up: 2.2 }, { chan: 'maxflat', max: 2600, up: 2.2 }];
+/* Mặt trước: cắt đúng thẻ, xoay theo hướng mã QR, đọc chữ tiếng Việt nhiều lần rồi ghép lại.
+   Mỗi lần đọc xong gọi onPass để biểu mẫu điền dần, không bắt người dùng chờ hết. */
+async function readFront(c, rotHint, alive, rotN, refFn, onPass, maxPass) {
   let n = c, turned = false;
   try { const r = SB().normalize ? SB().normalize(c) : null; if (r && r.canvas) { n = r.canvas; turned = !!r.turned; } } catch (e) {}
   const first = rotN != null ? rotN : rotHint == null ? null : (rotHint + (turned ? 90 : 0)) % 360;
-  const land = n.width >= n.height, ok = r => land ? r % 180 === 0 : r % 180 === 90;
-  const order = first != null && ok(first) ? [first, (first + 180) % 360] : land ? [0, 180] : [90, 270];
-  let best = null;
-  for (const r of order) {
+  const land = n.width >= n.height, okR = r => land ? r % 180 === 0 : r % 180 === 90;
+  const order = first != null && okR(first) ? [first, (first + 180) % 360] : land ? [0, 180] : [90, 270];
+  const small = Math.max(n.width, n.height) < 1100, ref = () => (refFn ? refFn() : {}) || {};
+  let rot = order[0], base = null;
+  for (const r of order) {   // chiều đọc được chữ
     if (!alive()) return null;
     const t = parseCardText(await ocr(n, r, 'vie', 1800, true));
     const sc = t.front + (t.name ? 2 : 0) + (t.id ? 1 : 0) + (t.dob ? 1 : 0);
-    if (!best || sc > best.sc) best = { t, sc, r };
+    if (!base || sc > base.sc) { base = { t, sc }; rot = r; }
     if (t.front >= 3 && (t.name || t.id || t.dob)) break;
   }
-  /* Ảnh chụp thẻ trên nền màu, chữ nhỏ: lần đọc đầu hay dính chữ rác. Đọc lại bằng kênh sáng nhất (nền hoa văn gần như trắng hẳn), giữ lần đọc tốt hơn. */
-  if (best && best.sc >= 4 && alive()) {
-    const q1 = frontQuality(best.t);
-    if (q1.noise > 0 || q1.addrBad || !best.t.name) {
-      let t2 = null; try { t2 = parseCardText(await ocr(n, best.r, 'vie', 2600, n.width < 1000 ? 3.2 : 2.2, 'maxflat')); } catch (e) {}   // ảnh thẻ nhỏ: phóng to hơn cho chữ nhỏ; nền hoa văn, chỗ lóa: làm đều nền
-      if (t2 && alive() && frontQuality(t2).q > q1.q) {
-        for (const k of ['id', 'dob', 'gender', 'expiry', 'issue']) if (!t2[k] && best.t[k]) t2[k] = best.t[k];   // ô lần đọc sau thiếu thì lấy từ lần đầu
-        if (!t2.noExp && best.t.noExp) t2.noExp = true;
-        best = { t: t2, sc: Math.max(best.sc, t2.front + (t2.name ? 2 : 0) + (t2.id ? 1 : 0) + (t2.dob ? 1 : 0)), r: best.r };
-      }
-    }
+  if (!base) return null;
+  const list = [base.t];
+  let merged = mergeFront(list, ref()); merged.rot = rot;
+  if (onPass) onPass(merged);
+  const enough = m => {
+    const q = frontQuality(m), rf = ref();
+    return !!m.id && !!m.dob && !!m.name && (!rf.name || enName(m.name) === enName(rf.name)) && !!(m.addrParts && m.addrParts.length) && !q.addrBad && q.noise === 0;
+  };
+  const lim = maxPass == null ? FRONT_PREP.length : maxPass;
+  for (let i = 0; i < lim; i++) {
+    if (enough(merged) || !alive()) break;
+    const p = FRONT_PREP[i];
+    let t = null;
+    try { t = parseCardText(await ocr(n, rot, 'vie', p.max, small ? p.up * 1.45 : p.up, p.chan)); } catch (e) {}
+    if (!alive()) return merged.name || merged.id ? merged : null;
+    if (!t) continue;
+    list.push(t);
+    merged = mergeFront(list, ref()); merged.rot = rot;
+    if (onPass) onPass(merged);
   }
-  if (best) best.t.rot = best.r;   // chiều đọc được chữ: mã QR thẻ cũ nằm góc trên bên phải theo chiều này
-  return best && best.sc >= 4 ? best.t : null;
+  return merged.name || merged.id || frontQuality(merged).q >= 4 ? merged : null;
 }
 /* Một vùng của thẻ (tỉ lệ theo chiều rộng, chiều cao) sau khi xoay rot độ. */
 function cardZone(c, rot, x0, y0, x1, y1) {
@@ -14092,15 +14313,61 @@ async function readMrzZone(it, alive) {
   }
   return null;
 }
+/* Ngày hợp lý tìm thấy trong vùng ngày cấp: có dấu gạch chéo, hoặc 8 chữ số liền nhau (dấu gạch chéo nhỏ hay bị mất khi đọc). */
+function issueDates(text, dob, exp) {
+  const out = [], T = String(text || ''), nowDay = today();
+  const ok = d => d && d <= nowDay && d >= '2012-01-01' && (!dob || d > dob) && (!exp || d < exp);
+  for (const m of T.matchAll(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*((?:19|20)\d{2})/g)) { const d = realDate(m[1], m[2], m[3]); if (ok(d)) out.push(d); }
+  for (const m of T.matchAll(/\d{7,9}/g)) {
+    const s = m[0]; if (s.length !== 8) continue;
+    const d = realDate(s.slice(0, 2), s.slice(2, 4), s.slice(4)); if (ok(d)) out.push(d);
+  }
+  return out;
+}
+/* Ngày cấp in nhỏ ở góc trên bên trái mặt sau, hay nằm đè lên dòng chữ khác: đọc vùng đó vài kiểu rồi lấy theo số phiếu. */
+async function readIssueBack(it, alive, dob, exp) {
+  let c = it.c; try { const r = SB().normalize ? SB().normalize(c) : null; if (r && r.canvas) c = r.canvas; } catch (e) {}
+  if (!isCard(c) || c.width < c.height) return '';
+  const plans = [
+    [0, 0, 0, 0.66, 0.3, 'maxflat', 'vie', 1600, 4],
+    [0, 0, 0, 0.74, 0.26, 'flat', 'vie', 1600, 4],
+    [0, 0, 0, 0.66, 0.3, 'max', 'vie', 2200, 5],
+    [180, 0, 0, 0.66, 0.3, 'maxflat', 'vie', 1600, 4],
+    [0, 0, 0.02, 0.8, 0.34, 'flat', 'eng', 1800, 4],
+    [180, 0, 0, 0.74, 0.26, 'flat', 'vie', 1600, 4],
+    /* vẫn chưa ra: cắt sát dải ngày cấp (ngay sau chữ "year:"), phóng to rồi đọc bằng bộ chỉ nhận chữ số, lấy theo số phiếu */
+    [0, 0.32, 0.09, 0.57, 0.19, 'green', 'num', 2400, 8],
+    [0, 0.32, 0.09, 0.57, 0.19, 'min', 'num', 2400, 8],
+    [0, 0.32, 0.09, 0.57, 0.19, 'max', 'num', 2400, 8],
+    [0, 0.32, 0.09, 0.57, 0.19, 'maxflat', 'num', 2000, 6],
+    [0, 0.33, 0.095, 0.56, 0.185, 'green', 'num', 1600, 5],
+    [180, 0.32, 0.09, 0.57, 0.19, 'green', 'num', 2400, 8],
+    [180, 0.32, 0.09, 0.57, 0.19, 'min', 'num', 2400, 8]
+  ];
+  const votes = new Map(); let top = '', n = 0;
+  for (const [rot, x0, y0, x1, y1, chan, lang, max, up] of plans) {
+    if (!alive()) break;
+    const z = cardZone(c, rot, x0, y0, x1, y1);
+    let t = ''; try { t = await ocr(z, 0, lang, max, up, chan); } catch (e) {}
+    dropCanvas(z);
+    if (!alive()) break;
+    for (const d of issueDates(t, dob, exp)) votes.set(d, (votes.get(d) || 0) + 1);
+    top = ''; n = 0; for (const [d, m] of votes) if (m > n) { n = m; top = d; }
+    if (n >= 2) return top;
+  }
+  return n >= 1 ? top : '';
+}
 async function readRest(ev, items, eng) {
   const alive = () => S.ev === ev && !ev.stopped;
   const upd = () => { if (alive()) renderEv(ev); };
   const task = async (label, fn) => { if (!alive()) return; const key = {}; ev.pending.set(key, label); upd(); try { await fn(); } catch (e) { console.warn(e); } finally { ev.pending.delete(key); upd(); } };
   let frontJob = null;
-  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0);
-    if (!ev.qr && r && r.oldFront && alive()) {   /* mặt trước thẻ gắn chip (có mã QR ở góc): đọc kỹ lại mã QR */
-      let q = null; try { q = await qrCardHard(it.c, alive, r.rot); } catch (e) {}
-      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, r.rot); } catch (e) {} if (big) dropCanvas(big); }   /* ảnh gốc đủ nét hơn bản thu nhỏ */
+  const refFn = () => ({ name: (ev.mrz && ev.mrz.name) || (ev.sms && ev.sms.name) || (ev.qr && ev.qr.name) || '', id: (ev.qr && ev.qr.id) || (ev.mrz && ev.mrz.id) || (ev.sms && ev.sms.id) || '', dob: (ev.qr && ev.qr.dob) || (ev.mrz && ev.mrz.dob) || '', expiry: (ev.qr && ev.qr.expiry) || (ev.mrz && ev.mrz.exp) || '' });
+  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null, refFn, m => { if (alive()) { ev.ocr = m; ev.ocrFrom = it; upd(); } }, ev.qr && ev.qr.address && ev.qr.name ? 1 : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0);
+    if (!ev.qr && !isShot(it.c) && alive()) {   /* mã QR mờ: phóng to góc thẻ đọc lại, rồi thử cả ảnh gốc chưa thu nhỏ */
+      const rr = r && r.oldFront ? r.rot : null;
+      let q = null; try { q = await qrCardHard(it.c, alive, rr); } catch (e) {}
+      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, rr); } catch (e) {} if (big) dropCanvas(big); }
       if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } } } }); };
   if (ev.front) startFront(ev.front);
   const hold = {}; if (!ev.front) ev.pending.set(hold, 'đọc chữ in trên thẻ');   // còn chờ xem ảnh nào là mặt trước
@@ -14157,6 +14424,10 @@ async function readRest(ev, items, eng) {
         ev.sms.phoneAlt = [...new Set(reads.filter(r => r !== v))]; ev.sms.phoneMarks = /\[/.test(marks) ? marks : '';
         ev.sms.small = !!it.sheet || Math.min(it.c.width, it.c.height) < 720;
       }
+    }
+    if (k === 'back' && alive() && ev.backTxt && !ev.backTxt.issue && !ev.backTxt.issueGuess) {
+      const d = await readIssueBack(it, alive, (ev.mrz && ev.mrz.dob) || (ev.qr && ev.qr.dob) || '', (ev.mrz && ev.mrz.exp) || (ev.qr && ev.qr.expiry) || '');
+      if (d && alive() && ev.backTxt && !ev.backTxt.issue) { ev.backTxt.issue = d; ev.issueZone = true; }
     }
     if (k === 'back' && ev.newBack === it && !(ev.qr && ev.qr.address)) {
       let tv = null; try { tv = parseCardText(await ocr(it.c, it.rot || 0, 'vie', 1800, true, 'max')); } catch (e) {}
@@ -14351,7 +14622,7 @@ $('pinGo').onclick = pinGo;
 $('forgotNo').onclick = () => { $('forgotBox').hidden = true; };
 $('forgotYes').onclick = async () => {
   const u = LOCK.users.find(x => x.id === LOCK.pid); if (!u) return;
-  await Vault.wipe(u.id); await Users.remove(u.id); LOCK.pid = null; LOCK.mode = 'pick';
+  await Vault.wipe(u.id); await Bio.forget(u.id); await Users.remove(u.id); LOCK.pid = null; LOCK.mode = 'pick';
   Object.assign(S, { customers: [], tpl: null, lastChange: 0, lastExport: 0 }); tplBytes = null;
   toast('Đã xóa người dùng ' + u.name + ' và dữ liệu của họ.'); openCif();
 };
@@ -14364,6 +14635,26 @@ $('tplCode').addEventListener('keydown', e => { if (e.key === 'Enter') unlockTem
 async function fromScanPages() { if (!SB().canvases) return; busyMsg('Đang lấy ảnh từ mục Quét…'); warmOCR(); $('cifMain').scrollIntoView({ behavior: 'smooth', block: 'start' }); addFromCanvases(await SB().canvases()); }
 if ($('toCif')) $('toCif').onclick = () => { if (!(SB().count && SB().count())) return; S.pendingScan = true; showTab(true); };
 $('lockBtn').onclick = () => lockNow('Đã khóa.');
+$('bioBtn').onclick = bioGo;
+const bioReset = () => { Bio.pend = null; $('bioOn').textContent = 'Bật'; $('bioMsg').textContent = BIO_ASK; };
+const BIO_ASK = $('bioMsg').textContent;
+$('bioOn').onclick = async () => {
+  if (bioBusy) return;
+  bioBusy = true;
+  try {
+    if (Bio.pend) { await Bio.finish(); bioReset(); $('bioAsk').hidden = true; toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.'); return; }
+    if (!lastPin) { toast('Mở lại bằng mã PIN rồi bật.'); return; }
+    const r = await Bio.start(Vault.pid, lastPin, S.who);
+    if (r === 'again') { $('bioMsg').textContent = 'Gần xong: bấm "Hoàn tất" rồi quét thêm một lần nữa.'; $('bioOn').textContent = 'Hoàn tất'; return; }
+    $('bioAsk').hidden = true; toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.');
+  } catch (e) {
+    bioReset();
+    if (e && e.name === 'NotAllowedError') toast('Chưa bật được: xác thực bị hủy hoặc quá giờ.');
+    else { $('bioAsk').hidden = true; await DB.set('bioAsk:' + (Vault.pid || ''), 1); toast('Máy này chưa hỗ trợ mở trang web bằng Face ID. Vẫn dùng mã PIN như cũ.', null, 7000); }
+  } finally { bioBusy = false; bioUI(); }
+};
+$('bioNo').onclick = async () => { bioReset(); $('bioAsk').hidden = true; await DB.set('bioAsk:' + (Vault.pid || ''), 1); };
+$('bioOff').onclick = async () => { await Bio.forget(Vault.pid); toast('Đã tắt. Lần sau mở ứng dụng sẽ hỏi mã PIN.'); bioUI(); };
 $('tplBtn').onclick = () => $('tplFile').click();
 $('tplFile').onchange = e => { chooseTemplate(e.target.files[0]); e.target.value = ''; };
 $('fromManual').onclick = () => openForm(null, newEv(true));
@@ -14423,7 +14714,7 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
 
 /* dùng cho kiểm thử */
-window.__cif = { adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
+window.__cif = { provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
 })();
 
 </script>
