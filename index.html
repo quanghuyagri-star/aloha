@@ -370,7 +370,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 18:36</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 19:30</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -503,12 +503,12 @@ body.camopen{overflow:hidden}
       <p class="hint" id="lockHint"></p>
       <div class="users" id="userList" role="radiogroup" aria-label="Người dùng"></div>
       <div class="fld" id="nameRow"><label for="uname">Tên người dùng</label><input id="uname" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Ví dụ: Huy"></div>
-      <div class="biorow" id="bioRow" hidden><button class="btn primary" id="bioBtn" type="button">Mở bằng Face ID / vân tay</button><p class="hint">hoặc nhập mã PIN bên dưới.</p></div>
-      <div class="fld"><label for="pin1">Mã PIN (4 đến 8 chữ số)</label><input class="pinin" id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+      <div class="biorow" id="bioRow" hidden><button class="btn primary" id="bioBtn" type="button">Mở bằng Face ID / vân tay</button><p class="hint" id="bioHint">Đang chờ quét khuôn mặt…</p></div>
+      <div class="fld" id="pinRow"><label for="pin1">Mã PIN (4 đến 8 chữ số)</label><input class="pinin" id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
       <div class="fld" id="pin2Row"><label for="pin2">Nhập lại mã PIN</label><input class="pinin" id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
       <div class="err" id="pinErr" aria-live="polite"></div>
       <button class="btn primary" id="pinGo">Tạo người dùng</button>
-      <div class="lockact"><button class="linkbtn" id="newUser" type="button">+ Thêm người dùng</button><button class="linkbtn" id="pinForgot" type="button" hidden>Quên mã PIN</button></div>
+      <div class="lockact"><button class="linkbtn" id="usePin" type="button" hidden>Dùng mã PIN</button><button class="linkbtn" id="newUser" type="button">+ Thêm người dùng</button><button class="linkbtn" id="pinForgot" type="button" hidden>Quên mã PIN</button></div>
       <div class="confirm" id="forgotBox" hidden>
         <p id="forgotMsg">Không có cách nào mở lại dữ liệu khi quên mã PIN. Xóa người dùng này cùng toàn bộ khách hàng của họ?</p>
         <div class="btnrow"><button class="btn danger" id="forgotYes">Xóa người dùng này</button><button class="btn" id="forgotNo">Thôi</button></div>
@@ -12879,6 +12879,7 @@ function prepOCR(src, rot, max, up, chan) {
   return c;
 }
 async function ocr(canvas, rot, lang, max, up, chan) {
+  const __t = performance.now();
   const w = await getOCR(lang);
   let r;
   try { r = await withTimeout(w.recognize(prepOCR(canvas, rot, max, up, chan), {}, { text: true, blocks: false, hocr: false, tsv: false }), 45000, 'slow'); }
@@ -12887,6 +12888,7 @@ async function ocr(canvas, rot, lang, max, up, chan) {
     if (e && e.message === 'slow') ocrDown('slow');
     throw e;
   }
+  if (window.__ocrLog) window.__ocrLog.push({ lang, max, up, chan: chan || 'grey', px: canvas.width + 'x' + canvas.height, ms: Math.round(performance.now() - __t) });
   return ((r && r.data && r.data.text) || '').normalize('NFC');
 }
 function parseSMS(text) {
@@ -13173,6 +13175,7 @@ const Bio = {
   async can() { try { return !!(window.isSecureContext && window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } },
   k: pid => 'bio:' + (pid || ''),
   async rec(pid) { try { return await DB.get(this.k(pid)); } catch (e) { return null; } },
+  async forgetAll() { this.pend = null; },
   async forget(pid) { try { await DB.del(this.k(pid)); } catch (e) {} },
   async aes(secret, salt) {
     const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
@@ -13226,8 +13229,8 @@ const Bio = {
     if (w && w.largeBlob && w.largeBlob.written) { await DB.set(this.k(q.pid), { v: 1, how: 'blob', id: q.id, iv, dk }); return 'done'; }
     throw new Error('no-prf');
   },
-  async unlock(pid) {
-    const rec = await this.rec(pid); if (!rec) return null;
+  async unlock(pid, cached) {
+    const rec = cached || await this.rec(pid); if (!rec) return null;
     if (rec.how === 'blob') {
       const r = await this.get(rec.id, { extensions: { largeBlob: { read: true } } });
       const b = r && r.largeBlob && r.largeBlob.blob; if (!b) return null;
@@ -13407,18 +13410,36 @@ const busyMsg = m => { $('cifBusy').textContent = m || ''; };
 function showTab(cif) {
   $('tabScan').setAttribute('aria-selected', String(!cif)); $('tabCif').setAttribute('aria-selected', String(cif));
   $('scanView').hidden = cif; $('cifView').hidden = !cif; $('count').hidden = cif;
-  if (cif) openCif();
+  if (cif) openCif(true);
 }
-const LOCK = { mode: 'pick', pid: null, users: [], shown: 'new', bioOK: false, bioHas: {} };   // shown: khung đang hiện (lúc mở trang là khung tạo người dùng)
-async function openCif() {
-  if (Vault.key) { showMain(); return; }
-  LOCK.users = await Users.list();
+const LOCK = { mode: 'pick', pid: null, users: [], shown: 'new', bioOK: false, bioHas: {}, pinShown: false };
+let lockReady = null;   // chuẩn bị sẵn lúc mở trang: chạm vào tab là hỏi Face ID được ngay, không phải chờ đọc ổ đĩa   // shown: khung đang hiện (lúc mở trang là khung tạo người dùng)
+async function prepLock() {
+  const users = await Users.list(), last = await DB.get('lastUser');
+  const pid = users.some(u => u.id === last) ? last : (users.length ? users[0].id : null);
+  const ok = await Bio.can(), has = {};
+  for (const u of users) has[u.id] = (await Bio.rec(u.id)) || null;
+  lockReady = { users, pid, ok, has };
+  return lockReady;
+}
+function useLock(L) {
+  LOCK.users = L.users; LOCK.bioOK = L.ok; LOCK.bioHas = L.has;
   if (!LOCK.users.length) LOCK.mode = 'new';
   else if (LOCK.mode !== 'new') LOCK.mode = 'pick';
-  if (!LOCK.users.some(u => u.id === LOCK.pid)) { const last = await DB.get('lastUser'); LOCK.pid = LOCK.users.some(u => u.id === last) ? last : LOCK.users.length ? LOCK.users[0].id : null; }
-  LOCK.bioOK = await Bio.can(); LOCK.bioHas = {};
-  for (const u of LOCK.users) LOCK.bioHas[u.id] = !!(await Bio.rec(u.id));
-  renderLock();
+  if (!LOCK.users.some(u => u.id === LOCK.pid)) LOCK.pid = L.pid;
+}
+/* auto: chỉ tự hỏi khuôn mặt khi người dùng vừa chạm vào tab hoặc chọn tên — không tự mở lại ngay sau khi bấm Khóa */
+function openCif(auto) {
+  if (Vault.key) { showMain(); return; }
+  if (lockReady) {
+    useLock(lockReady); renderLock();
+    /* chạm vào tab là một thao tác của người dùng: hỏi khuôn mặt ngay, không bắt bấm thêm nút */
+    const rec = auto && LOCK.mode === 'pick' && LOCK.bioOK ? LOCK.bioHas[LOCK.pid] : null;
+    if (rec && !unlocking && !Vault.key) bioGo(rec);
+    prepLock().then(L => { if (!Vault.key && !unlocking) { useLock(L); renderLock(); } }).catch(() => {});
+    return;
+  }
+  prepLock().then(L => { if (Vault.key) return; useLock(L); renderLock(); const rec = auto && LOCK.mode === 'pick' && LOCK.bioOK ? LOCK.bioHas[LOCK.pid] : null; if (rec && !unlocking) bioGo(rec); }).catch(() => {});
 }
 function renderLock() {
   const pick = LOCK.mode === 'pick';
@@ -13428,15 +13449,17 @@ function renderLock() {
     : 'Mỗi người dùng có tên và mã PIN riêng. Khách hàng của bạn được mã hóa bằng mã PIN này, chỉ lưu trên máy; người khác dùng chung máy cũng không xem được. Quên mã PIN thì không mở lại được. Mở bằng tab thường, không dùng tab Riêng tư/Ẩn danh: tab đó xóa hết dữ liệu khi đóng.';
   DB.memoryOnly().then(m => { if (m) $('lockHint').textContent += ' Trình duyệt này không cho lưu dữ liệu (chế độ riêng tư?): danh sách sẽ mất khi đóng trang.'; });
   const L = $('userList'); L.replaceChildren();
-  if (pick) LOCK.users.forEach(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ubtn'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(u.id === LOCK.pid)); b.textContent = u.name; b.onclick = () => { LOCK.pid = u.id; $('pinErr').textContent = ''; renderLock(); }; L.appendChild(b); });
+  if (pick) LOCK.users.forEach(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ubtn'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(u.id === LOCK.pid)); b.textContent = u.name; b.onclick = () => { LOCK.pid = u.id; LOCK.pinShown = false; $('pinErr').textContent = ''; renderLock(); const r = LOCK.bioOK && LOCK.bioHas[u.id]; if (r && !unlocking) bioGo(r); }; L.appendChild(b); });
   $('nameRow').hidden = pick; $('pin2Row').hidden = pick; $('pinForgot').hidden = !pick;
   $('newUser').textContent = pick ? '+ Thêm người dùng' : (LOCK.users.length ? '← Quay lại chọn người dùng' : ''); $('newUser').hidden = !pick && !LOCK.users.length;
   $('pinGo').textContent = pick ? 'Mở' : 'Tạo người dùng';
   if (LOCK.shown !== LOCK.mode) { $('pin1').value = ''; $('pin2').value = ''; if (!pick) $('uname').value = ''; }   // vẫn khung cũ: giữ chữ đã gõ trong lúc ứng dụng đang mở
   LOCK.shown = LOCK.mode;
-  const bio = !!(pick && LOCK.bioOK && LOCK.bioHas[LOCK.pid]);
+  const bio = !!(pick && LOCK.bioOK && LOCK.bioHas[LOCK.pid]), showPin = !bio || LOCK.pinShown;
   $('bioRow').hidden = !bio;
-  setTimeout(() => { try { (pick ? (bio ? $('bioBtn') : $('pin1')) : $('uname')).focus(); } catch (e) {} }, 50);
+  $('pinRow').hidden = !showPin; $('pinGo').hidden = !showPin; $('usePin').hidden = !bio || LOCK.pinShown;
+  if (bio) $('lockHint').textContent = 'Nhìn vào máy để mở. Muốn đổi người dùng thì chọn tên bên dưới.';
+  setTimeout(() => { try { if (showPin) (pick ? $('pin1') : $('uname')).focus(); } catch (e) {} }, 50);
 }
 async function pinGo() {
   if (unlocking) return;
@@ -13452,7 +13475,7 @@ async function pinGo() {
       if (p1 !== p2) { $('pinErr').textContent = 'Hai lần nhập mã PIN không khớp.'; return; }
       const id = await Users.add(name); await Vault.setup(p1, id);
       Object.assign(S, { customers: [], tpl: null, lastChange: 0, lastExport: 0 }); await persist();
-      LOCK.pid = id; LOCK.mode = 'pick';
+      LOCK.pid = id; LOCK.mode = 'pick'; await prepLock().catch(() => {});
     } else {
       if (Date.now() < waitUntil) { $('pinErr').textContent = 'Sai quá nhiều lần. Chờ ' + Math.ceil((waitUntil - Date.now()) / 1000) + ' giây rồi thử lại.'; return; }
       if (!(await Vault.unlock(p1, LOCK.pid))) { wrong++; if (wrong >= 5) { waitUntil = Date.now() + 30000; wrong = 0; } $('pinErr').textContent = 'Mã PIN không đúng.'; return; }
@@ -13473,15 +13496,15 @@ async function finishUnlock() {
   $('pinErr').textContent = ''; showMain();
 }
 /* Mở bằng Face ID / vân tay: lấy lại mã PIN đã cất rồi mở kho như bình thường. */
-async function bioGo() {
+async function bioGo(cached) {
   if (unlocking) return;
   const pid = LOCK.pid;
-  unlocking = true; $('pinErr').textContent = 'Đang chờ xác thực…';
+  unlocking = true; $('pinErr').textContent = ''; $('bioHint').textContent = 'Đang chờ quét khuôn mặt…';
   try {
-    const pin = await Bio.unlock(pid);
+    const pin = await Bio.unlock(pid, cached && cached.id ? cached : null);
     if (pin == null) { $('pinErr').textContent = 'Máy chưa trả lời được. Nhập mã PIN.'; return; }
     if (!(await Vault.unlock(pin, pid))) {
-      await Bio.forget(pid); LOCK.bioHas[pid] = false; renderLock();
+      await Bio.forget(pid); LOCK.bioHas[pid] = null; if (lockReady) lockReady.has[pid] = null; LOCK.pinShown = true; renderLock();
       $('pinErr').textContent = 'Mã PIN đã đổi: nhập lại mã PIN một lần rồi bật lại Face ID.'; return;
     }
     wrong = 0; lastPin = pin;
@@ -13489,7 +13512,8 @@ async function bioGo() {
     Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
     await finishUnlock();
   } catch (e) {
-    $('pinErr').textContent = e && e.name === 'NotAllowedError' ? 'Chưa xác thực được (đã hủy hoặc quá giờ). Bấm lại hoặc nhập mã PIN.' : 'Không mở được bằng Face ID. Nhập mã PIN.';
+    $('bioHint').textContent = 'Bấm nút trên để quét lại.';
+    $('pinErr').textContent = (e && e.name === 'NotAllowedError' ? 'Chưa quét được (đã hủy hoặc quá giờ).' : 'Không mở được bằng Face ID.') + ' Quét lại, hoặc bấm "Dùng mã PIN".';
   } finally { unlocking = false; }
 }
 async function bioUI() {
@@ -13511,7 +13535,7 @@ async function shareTemplate() {
 }
 function stopOCR() { for (const l of Object.keys(tess)) { const p = tess[l]; delete tess[l]; delete tessState[l]; p.then(w => w.terminate()).catch(() => {}); } }
 function lockNow(msg) {
-  LOCK.shown = null; lastPin = ''; Bio.pend = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
+  LOCK.shown = null; LOCK.pinShown = false; lastPin = ''; Bio.pend = null; Vault.lock(); tplBytes = null; S.customers = []; S.tpl = null; S.edit = null; S.ev = null; S.pendingScan = false; $('cifForm').hidden = true; closeCam();
   clearTimeout(warmT); stopOCR();
   if (!$('cifView').hidden) openCif();
   if (msg) toast(msg);
@@ -14325,7 +14349,7 @@ function issueDates(text, dob, exp) {
   return out;
 }
 /* Ngày cấp in nhỏ ở góc trên bên trái mặt sau, hay nằm đè lên dòng chữ khác: đọc vùng đó vài kiểu rồi lấy theo số phiếu. */
-async function readIssueBack(it, alive, dob, exp) {
+async function readIssueBack(it, alive, dob, exp, want) {
   let c = it.c; try { const r = SB().normalize ? SB().normalize(c) : null; if (r && r.canvas) c = r.canvas; } catch (e) {}
   if (!isCard(c) || c.width < c.height) return '';
   const plans = [
@@ -14345,17 +14369,18 @@ async function readIssueBack(it, alive, dob, exp) {
     [180, 0.32, 0.09, 0.57, 0.19, 'min', 'num', 2400, 8]
   ];
   const votes = new Map(); let top = '', n = 0;
-  for (const [rot, x0, y0, x1, y1, chan, lang, max, up] of plans) {
+  for (const [rot, x0, y0, x1, y1, chan, lang, max, up] of (want ? plans.slice(0, 3) : plans)) {   // đã biết ngày cấp: chỉ đọc vài kiểu nhẹ để đối chiếu
     if (!alive()) break;
     const z = cardZone(c, rot, x0, y0, x1, y1);
     let t = ''; try { t = await ocr(z, 0, lang, max, up, chan); } catch (e) {}
     dropCanvas(z);
     if (!alive()) break;
     for (const d of issueDates(t, dob, exp)) votes.set(d, (votes.get(d) || 0) + 1);
+    if (want) { if (votes.has(want)) return want; continue; }
     top = ''; n = 0; for (const [d, m] of votes) if (m > n) { n = m; top = d; }
     if (n >= 2) return top;
   }
-  return n >= 1 ? top : '';
+  return want ? '' : (n >= 1 ? top : '');
 }
 async function readRest(ev, items, eng) {
   const alive = () => S.ev === ev && !ev.stopped;
@@ -14426,7 +14451,7 @@ async function readRest(ev, items, eng) {
       }
     }
     if (k === 'back' && alive() && ev.backTxt && !ev.backTxt.issue && !ev.backTxt.issueGuess) {
-      const d = await readIssueBack(it, alive, (ev.mrz && ev.mrz.dob) || (ev.qr && ev.qr.dob) || '', (ev.mrz && ev.mrz.exp) || (ev.qr && ev.qr.expiry) || '');
+      const d = await readIssueBack(it, alive, (ev.mrz && ev.mrz.dob) || (ev.qr && ev.qr.dob) || '', (ev.mrz && ev.mrz.exp) || (ev.qr && ev.qr.expiry) || '', (ev.qr && ev.qr.issue) || (ev.sms && ev.sms.issue) || '');
       if (d && alive() && ev.backTxt && !ev.backTxt.issue) { ev.backTxt.issue = d; ev.issueZone = true; }
     }
     if (k === 'back' && ev.newBack === it && !(ev.qr && ev.qr.address)) {
@@ -14442,6 +14467,19 @@ async function readRest(ev, items, eng) {
   }
   ev.pending.delete(hold); upd(); if (!alive()) return;
   if (frontJob) await frontJob;
+  /* Vẫn chưa có mã QR: đọc kỹ mã QR ở góc từng ảnh thẻ. Chạy cả khi không đọc được chữ in (ví dụ khung xem
+     trong ứng dụng khác chặn bộ đọc chữ), lúc đó không biết ảnh nào là mặt trước nên thử lần lượt. */
+  if (!ev.qr && alive()) {
+    const rest = items.filter(it => !isShot(it.c) && it !== ev.front).slice(0, 3);
+    for (const it of rest) {
+      if (ev.qr || !alive()) break;
+      await task('tìm kỹ mã QR', async () => {
+        let q = null; try { q = await qrCardHard(it.c, alive); } catch (e) {}
+        if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive); } catch (e) {} if (big) dropCanvas(big); }
+        if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } }
+      });
+    }
+  }
   /* mảnh nhỏ cắt từ trang giấy mà không đọc được thì không báo (thường là phần trang trí) */
   ev.unknownIdx = cands.filter(it => !(ev.ocr && it === ev.ocrFrom) && !(/phần/.test(it.label) && Math.max(it.c.width, it.c.height) < 600)).sort((a, b) => a.i - b.i).map(it => it.label);
   ev.times.done = Math.round(performance.now() - ev.t0);
@@ -14457,13 +14495,17 @@ async function addFromCanvases(canvases) {
     const items = parts.map((p, i) => ({ c: p.c, i, rot: null, label: p.label, sheet: p.sheet, src: p.c.srcFile || null }));
     const engP = new Map();
     const eng = (it, rot) => { const k = it.i + ':' + rot; if (!engP.has(k)) engP.set(k, ocr(it.c, rot, 'eng', 1800, Math.max(it.c.width, it.c.height) < 1100).catch(() => { ev.ocrFail = true; return null; })); return engP.get(k); };
-    items.filter(it => isShot(it.c)).forEach(it => eng(it, 0));   // tin nhắn: bắt đầu đọc ngay, song song với tìm mã QR
+    /* Bắt đầu đọc chữ ngay cho mọi ảnh (chạy ở luồng riêng) rồi mới tìm mã QR, để hai việc chạy song song.
+       Tin nhắn xếp trước vì đọc nhanh và cho số điện thoại. */
+    items.filter(it => isShot(it.c)).forEach(it => eng(it, 0));
     getOCR('vie').catch(() => {});
     /* Tìm mã QR xoay vòng giữa các ảnh: hai vùng giống mã QR nhất của mỗi ảnh, rồi cả ảnh, rồi các vùng còn lại.
        Không biết trước ảnh nào là mặt trước, nên không để một ảnh mặt sau ngốn hết thời gian. */
     const order = [...items.filter(it => !isShot(it.c)), ...items.filter(it => isShot(it.c))], plans = [];
     const hit = (it, q) => { ev.qr = q.data; if (q.data.side === 'back') { ev.qrBack = it; it.rot = q.rot; } else { ev.qrRot = q.rot; ev.front = it; } };
-    busyMsg('Đang tìm mã QR…');
+    busyMsg('');
+    const qrHold = {}; ev.pending.set(qrHold, 'tìm mã QR');
+    openForm(null, ev);   // hiện biểu mẫu ngay, các ô điền dần khi đọc xong
     if (typeof jsQR === 'function') {
       for (const it of order) { await tick(); if (S.ev !== ev) return; let cands = []; try { cands = qrCandidates(it.c).slice(0, 10); } catch (e) {} plans.push({ it, cands }); }
       const tryRank = async r => { for (const pl of plans) { const w = pl.cands[r]; if (!w) continue; await tick(); if (S.ev !== ev) return true; let q = null; try { q = qrWindow(pl.it.c, w.x, w.y, w.ws) || (r < 3 ? qrWide(pl.it.c, w) : null); } catch (e) {} if (q) { hit(pl.it, q); return true; } } return false; };
@@ -14477,10 +14519,10 @@ async function addFromCanvases(canvases) {
       }
       if (S.ev !== ev) return;
     }
-    busyMsg('');
+    ev.pending.delete(qrHold);
     if (S.ev !== ev) return;
     ev.times.qr = Math.round(performance.now() - ev.t0);
-    openForm(null, ev);   // hiện ngay những gì đã có; chữ in, tin nhắn, mặt sau điền tiếp khi đọc xong
+    renderEv(ev);
     await readRest(ev, items, eng);
     if (S.ev === ev && !ev.stopped) {
       renderEv(ev);
@@ -14622,7 +14664,7 @@ $('pinGo').onclick = pinGo;
 $('forgotNo').onclick = () => { $('forgotBox').hidden = true; };
 $('forgotYes').onclick = async () => {
   const u = LOCK.users.find(x => x.id === LOCK.pid); if (!u) return;
-  await Vault.wipe(u.id); await Bio.forget(u.id); await Users.remove(u.id); LOCK.pid = null; LOCK.mode = 'pick';
+  await Vault.wipe(u.id); await Bio.forget(u.id); await Users.remove(u.id); LOCK.pid = null; LOCK.mode = 'pick'; LOCK.pinShown = false; await prepLock().catch(() => {});
   Object.assign(S, { customers: [], tpl: null, lastChange: 0, lastExport: 0 }); tplBytes = null;
   toast('Đã xóa người dùng ' + u.name + ' và dữ liệu của họ.'); openCif();
 };
@@ -14635,18 +14677,19 @@ $('tplCode').addEventListener('keydown', e => { if (e.key === 'Enter') unlockTem
 async function fromScanPages() { if (!SB().canvases) return; busyMsg('Đang lấy ảnh từ mục Quét…'); warmOCR(); $('cifMain').scrollIntoView({ behavior: 'smooth', block: 'start' }); addFromCanvases(await SB().canvases()); }
 if ($('toCif')) $('toCif').onclick = () => { if (!(SB().count && SB().count())) return; S.pendingScan = true; showTab(true); };
 $('lockBtn').onclick = () => lockNow('Đã khóa.');
-$('bioBtn').onclick = bioGo;
+$('bioBtn').onclick = () => bioGo(LOCK.bioHas[LOCK.pid]);
+$('usePin').onclick = () => { LOCK.pinShown = true; renderLock(); };
 const bioReset = () => { Bio.pend = null; $('bioOn').textContent = 'Bật'; $('bioMsg').textContent = BIO_ASK; };
 const BIO_ASK = $('bioMsg').textContent;
 $('bioOn').onclick = async () => {
   if (bioBusy) return;
   bioBusy = true;
   try {
-    if (Bio.pend) { await Bio.finish(); bioReset(); $('bioAsk').hidden = true; toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.'); return; }
+    if (Bio.pend) { await Bio.finish(); bioReset(); $('bioAsk').hidden = true; prepLock().catch(() => {}); toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.'); return; }
     if (!lastPin) { toast('Mở lại bằng mã PIN rồi bật.'); return; }
     const r = await Bio.start(Vault.pid, lastPin, S.who);
     if (r === 'again') { $('bioMsg').textContent = 'Gần xong: bấm "Hoàn tất" rồi quét thêm một lần nữa.'; $('bioOn').textContent = 'Hoàn tất'; return; }
-    $('bioAsk').hidden = true; toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.');
+    $('bioAsk').hidden = true; prepLock().catch(() => {}); toast('Xong. Lần sau mở ứng dụng chỉ cần Face ID hoặc vân tay.');
   } catch (e) {
     bioReset();
     if (e && e.name === 'NotAllowedError') toast('Chưa bật được: xác thực bị hủy hoặc quá giờ.');
@@ -14654,7 +14697,7 @@ $('bioOn').onclick = async () => {
   } finally { bioBusy = false; bioUI(); }
 };
 $('bioNo').onclick = async () => { bioReset(); $('bioAsk').hidden = true; await DB.set('bioAsk:' + (Vault.pid || ''), 1); };
-$('bioOff').onclick = async () => { await Bio.forget(Vault.pid); toast('Đã tắt. Lần sau mở ứng dụng sẽ hỏi mã PIN.'); bioUI(); };
+$('bioOff').onclick = async () => { await Bio.forget(Vault.pid); await prepLock().catch(() => {}); toast('Đã tắt. Lần sau mở ứng dụng sẽ hỏi mã PIN.'); bioUI(); };
 $('tplBtn').onclick = () => $('tplFile').click();
 $('tplFile').onchange = e => { chooseTemplate(e.target.files[0]); e.target.value = ''; };
 $('fromManual').onclick = () => openForm(null, newEv(true));
@@ -14712,6 +14755,7 @@ $('resetBtn').onclick = () => {
 $('resetNo').onclick = () => { $('resetBox').hidden = true; };
 $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastExport = S.lastChange; await Vault.putJSON('state', stateObj()); $('resetBox').hidden = true; closeForm(); renderList(); toast('Đã xóa toàn bộ danh sách khách hàng.'); };
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
+prepLock().catch(() => {});   // chuẩn bị sẵn ngay khi mở trang, để chạm vào tab là hỏi khuôn mặt được luôn
 
 /* dùng cho kiểm thử */
 window.__cif = { provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
