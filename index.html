@@ -370,7 +370,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 19:30</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 20:31</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -14109,12 +14109,14 @@ function compose(ev) {
       n.push({ k: 'bad', t: 'Chưa xác định được xã mới từ địa chỉ trên thẻ. Chọn tỉnh và phường/xã bằng tay.' });
     }
     d.addr1 = String(a.detail || '').trim(); src.addr1 = d.addr1 ? (fromOcr ? 'ocr' : src.addrCard === 'info' ? 'info' : 'card') : '';
-    const a1 = d.addr1;
-    if (fromOcr && a1) {   // chữ không thể là tiếng Việt trong thôn/xóm đọc từ chữ in: chỉ ra để sửa
-      const odd = a1.split(/[\s,]+/).filter(w => w.length > 1 && !/^\p{Lu}\p{Ll}+$/u.test(w) && badWord(w.replace(/[^\p{L}\d-]/gu, '')));
-      if (odd.length) n.push({ k: 'bad', t: `Thôn/xóm đọc từ chữ in có chữ khó đọc: "${odd.join('", "')}". Nhìn lại thẻ để sửa ô Thôn, xóm, số nhà.` });
+    if (fromOcr && d.addr1) {   // đọc từ chữ in mà ra chữ lạ: bỏ hẳn, lấy tên xã và tỉnh cho chắc
+      const odd = d.addr1.split(/[\s,]+/).map(w => w.replace(/[^\p{L}\d\/.-]/gu, '')).filter(w => w && !okAddrWord(w));
+      if (odd.length) { d.addr1 = ''; src.addr1 = ''; n.push({ k: '', t: `Thôn/xóm đọc từ chữ in ra chữ lạ ("${odd.join('", "')}") nên đã bỏ. Nhìn lại thẻ rồi gõ vào ô Thôn, xóm, số nhà nếu cần.` }); }
     }
-    d.wardq = a.admin || '';
+    const a1 = d.addr1;
+    const wq = String(a.admin || '').replace(/^[^\p{L}\d]+/u, '').split(/\s+/);   // bỏ tiếng rác ở đầu (vd "2 X2 Thanh Đức…")
+    while (wq.length > 2) { const t = wq[0].replace(/[^\p{L}\d]/gu, ''); if (/^\d+$/.test(t) || (t.length <= 2 && /\d/.test(t) && /\p{L}/u.test(t))) wq.shift(); else break; }
+    d.wardq = wq.join(' ');
     if (!a1 && d.ward && d.np != null) { d.addr1 = d.ward + ', ' + VN.np[d.np]; src.addr1 = 'auto'; n.push({ k: '', t: 'Không thấy thôn/xóm, số nhà: tạm lấy tên xã, tỉnh làm địa chỉ. Bổ sung nếu biết.' }); }
     else if (!a1) n.push({ k: '', t: 'Địa chỉ trên thẻ không có thôn/xóm hoặc số nhà: nhập vào ô Địa chỉ 1.' });
   }
@@ -14123,6 +14125,7 @@ function compose(ev) {
     const bp = provFromId(d.id);
     if (bp != null) { d.np = bp; src.np = 'birth'; n.push({ k: '', t: `Không đọc được địa chỉ trên thẻ. Theo 3 số đầu của số CCCD thì nơi đăng ký khai sinh là ${VN.np[bp]}, đã tạm chọn tỉnh này: chọn tiếp phường/xã, đổi tỉnh nếu khách ở nơi khác.` }); }
   }
+  if (ev.early) n.push({ k: 'ok', t: 'Đã đủ các ô bắt buộc nên dừng đọc sớm cho nhanh. Muốn đọc kỹ thêm thì đưa ảnh vào lại.' });
   const old = S.customers.find(x => x.id && x.id === d.id && x.uid !== S.edit);
   if (old) n.push({ k: 'bad', t: `Khách hàng này đã có trong danh sách (${old.name}). Lưu sẽ thay thông tin cũ.` });
   return { d, src, n: head.concat(n) };
@@ -14140,10 +14143,27 @@ function renderEv(ev) {
   const { d, src, n } = compose(ev);
   applyDraft(d, src);
   S.notes = n; setWarn(n);
-  busyLine(ev); nameHint(); markReq();
+  busyLine(ev); nameHint(); markReq(); autoStop(ev);
+}
+/* Đủ các ô bắt buộc và đều lấy từ nguồn chắc chắn thì dừng đọc luôn cho nhanh.
+   Nguồn chắc chắn: mã QR, dòng mã mặt sau, ảnh thông tin, tin nhắn 1414, hoặc ô đã có hai nguồn khớp nhau (✓).
+   Chữ in dễ đọc sai nên không tính, phải đọc tiếp để đối chiếu. */
+const SURE_SRC = /^(qr|mrz|back|info|sms)/;
+function autoStop(ev) {
+  if (!ev || ev.stopped || ev.manual || !ev.pending.size || $('cifForm').hidden) return;
+  if (needList().need.length) return;
+  const sure = f => { const v = String(S.src[f] || ''); return S.touched.has(f) || v.includes('✓') || SURE_SRC.test(v); };
+  if (!['name', 'dob', 'gender', 'id', 'issue', 'expiry'].every(sure)) return;
+  if (!((ev.qr && ev.qr.address) || ev.info || ev.ocr || ev.ocrFail)) return;   // địa chỉ trên thẻ đã xong, không chốt vội bằng địa chỉ tạm
+  if (ev.sms && ev.sms.phones.length && !ev.sms.verified) return;              // còn đang đọc lại số điện thoại cho chắc
+  ev.early = true; stopReading(true);
 }
 /* Dừng đọc: giữ những gì đã điền, bỏ phần còn đang đọc. */
-function stopReading() { const ev = S.ev; if (!ev) return; ev.stopped = true; ev.pending.clear(); renderEv(ev); const r = $('recog'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function stopReading(quiet) {
+  const ev = S.ev; if (!ev) return;
+  ev.stopped = true; ev.pending.clear(); renderEv(ev);
+  const r = $('recog'); if (!quiet && !r.hidden) r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 /* Ảnh không có mã QR: nhận ra là tin nhắn, mặt sau hay mặt trước qua chữ đọc được. */
 /* Ảnh chụp màn hình thông tin CCCD (Zalo "Thông tin Căn cước công dân", VNeID…): mỗi nhãn một dòng, giá trị ở dòng dưới; dữ liệu lấy từ mã QR nên tin cậy. */
 const IL = { id: /^\S{0,3}\s*(c{2,3}d|can\s*cuoc|dinh\s*danh)\b/, old: /^\S{0,3}\s*cmnd\b/, name: /^h[o0]\s*(,\s*chu\s*dem\s*)?(v\S{0,2}\s*)?t\S{1,3}n\b/, sex: /^g\S{1,4}\s*t\S{1,3}nh\b/, dob: /ng\S{1,2}y\s*sinh/, addr: /^n\S{1,2}i\s*(th\S{2,6}|cu)\s*tr/, issue: /ng\S{1,2}y\s*c\S{1,2}p(?!\s*nh)/ };
@@ -14193,6 +14213,19 @@ function classify(ev, it, text, rot) {
 }
 const SYL = /^(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?$/;
 /* Từ không thể là âm tiết tiếng Việt ("Xómn", "SG"): dấu hiệu chữ đọc sai. Số nhà và chữ cái đơn viết hoa ("Khu A") không tính. */
+/* Một tiếng Việt có cấu tạo: phụ âm đầu + nguyên âm + phụ âm cuối, đều nằm trong bảng chữ.
+   Dùng để nhận ra chữ rác khi đọc thôn/xóm (vd "ạoa"), vì nhiều chữ rác vẫn lọt qua kiểm tra thường. */
+const VN_SYL = /^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|kr|pl|bl|br|dr|gr|b|c|d|g|h|k|l|m|n|p|r|s|t|v|x)?(uye|uya|uyu|uoi|uou|ieu|yeu|oai|oay|oeo|uay|uai|ia|ie|iu|ua|ue|ui|uo|uu|uy|oa|oe|oi|oo|ai|ao|au|ay|ea|ei|eo|eu|ya|ye|a|e|i|o|u|y)(ngh|ng|nh|ch|c|k|m|n|p|t)?$/;
+const ADDR_W = new Set('số nhà đường phố ngõ ngách hẻm kiệt tổ khu khối thôn xóm ấp bản buôn sóc khóm làng đội cụm xã phường thị trấn dân chợ cầu bến đình dãy lô tầng phòng căn kp tdp tt'.split(' '));
+/* Tiếng đọc từ chữ in có đáng tin không: số nhà, từ chỉ địa chỉ, hoặc tên riêng viết hoa đúng cấu tạo tiếng Việt. */
+function okAddrWord(w) {
+  const t = String(w || '').trim(); if (!t) return true;
+  if (/\d/.test(t)) return /^[\d\/.-]+[\p{L}]{0,2}$/u.test(t);
+  const u = unmark(t).toLowerCase();
+  if (t.toLowerCase().split('-').every(x => ADDR_W.has(x))) return true;   // so sánh cả dấu: "sò" không phải "số"
+  if (!/^\p{Lu}/u.test(t)) return false;   // tiếng viết thường mà không phải từ chỉ địa chỉ: gần như chắc là chữ rác
+  return u.split('-').every(x => VN_SYL.test(x));
+}
 function badWord(w) {
   const u = unmark(String(w || '')).toLowerCase().replace(/đ/g, 'd');
   if (!u || /^\d+[a-z]?$/.test(u) || /^[A-Z]$/.test(w)) return false;
@@ -14388,12 +14421,19 @@ async function readRest(ev, items, eng) {
   const task = async (label, fn) => { if (!alive()) return; const key = {}; ev.pending.set(key, label); upd(); try { await fn(); } catch (e) { console.warn(e); } finally { ev.pending.delete(key); upd(); } };
   let frontJob = null;
   const refFn = () => ({ name: (ev.mrz && ev.mrz.name) || (ev.sms && ev.sms.name) || (ev.qr && ev.qr.name) || '', id: (ev.qr && ev.qr.id) || (ev.mrz && ev.mrz.id) || (ev.sms && ev.sms.id) || '', dob: (ev.qr && ev.qr.dob) || (ev.mrz && ev.mrz.dob) || '', expiry: (ev.qr && ev.qr.expiry) || (ev.mrz && ev.mrz.exp) || '' });
-  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => { let r = null; try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null, refFn, m => { if (alive()) { ev.ocr = m; ev.ocrFrom = it; upd(); } }, ev.qr && ev.qr.address && ev.qr.name ? 1 : null); } catch (e) { ev.ocrFail = true; } if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; } ev.times.front = Math.round(performance.now() - ev.t0);
-    if (!ev.qr && !isShot(it.c) && alive()) {   /* mã QR mờ: phóng to góc thẻ đọc lại, rồi thử cả ảnh gốc chưa thu nhỏ */
-      const rr = r && r.oldFront ? r.rot : null;
-      let q = null; try { q = await qrCardHard(it.c, alive, rr); } catch (e) {}
-      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, rr); } catch (e) {} if (big) dropCanvas(big); }
-      if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } } } }); };
+  /* Mặt trước: thử đọc kỹ mã QR trước (mã QR cho đủ và đúng mọi ô), nếu ra thì khỏi phải đọc chữ in nữa. */
+  const startFront = it => { if (!frontJob) frontJob = task('đọc chữ in trên thẻ', async () => {
+    if (!ev.qr && !isShot(it.c) && alive()) {
+      let q = null; try { q = await qrCardHard(it.c, alive, null); } catch (e) {}
+      if (!q && it.src && alive()) { let big = null; try { big = await canvasFromImage(it.src, 4096); q = await qrCardHard(big, alive, null); } catch (e) {} if (big) dropCanvas(big); }
+      if (q && alive() && !ev.qr) { ev.qr = q.data; if (q.data.side === 'back') ev.qrBack = it; else { ev.qrRot = null; ev.qrRotN = q.rot; ev.front = it; } upd(); }
+    }
+    if (!alive()) return;   // đã đủ thông tin và dừng sớm
+    let r = null;
+    try { r = await readFront(it.c, ev.qr && ev.qr.side !== 'back' && it === ev.front ? ev.qrRot : (it.rot != null ? it.rot : null), alive, it === ev.front && ev.qr && ev.qr.side !== 'back' ? ev.qrRotN : null, refFn, m => { if (alive()) { ev.ocr = m; ev.ocrFrom = it; upd(); } }, ev.qr); } catch (e) {}
+    if (r && alive()) { ev.ocr = r; ev.ocrFrom = it; }
+    ev.times.front = Math.round(performance.now() - ev.t0);
+  }); };
   if (ev.front) startFront(ev.front);
   const hold = {}; if (!ev.front) ev.pending.set(hold, 'đọc chữ in trên thẻ');   // còn chờ xem ảnh nào là mặt trước
   const cands = [];
@@ -14433,6 +14473,7 @@ async function readRest(ev, items, eng) {
       const p1 = ev.sms.phones[0], reads = [p1];
       let t2 = null; try { t2 = await ocr(it.c, it.rot || 0, 'eng', 2400, true, 'alt'); } catch (e) {}
       if (t2 && alive()) { const q = parseSMS(t2).phones[0]; if (q) reads.push(q); }
+      ev.sms.verified = true;
       if (reads.length > 1 && reads[1] === p1) ev.sms.phoneSure = true;
       else if (reads.length > 1 && alive()) {
         /* hai lần đọc khác nhau (thường do ảnh tin nhắn nhỏ, ví dụ nằm trong trang A4 ghép): đọc lần ba ở độ phân giải cao hơn,
@@ -14719,7 +14760,7 @@ $('cifFiles').onchange = async e => {
 $('fromScan').onclick = fromScanPages;
 $('fSave').onclick = saveForm;
 $('fCancel').onclick = closeForm;
-$('stopRead').onclick = stopReading;
+$('stopRead').onclick = () => stopReading();
 $('fSmsImg').onclick = () => $('fSmsFile').click();
 $('fSmsFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -14758,7 +14799,7 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 prepLock().catch(() => {});   // chuẩn bị sẵn ngay khi mở trang, để chạm vào tab là hỏi khuôn mặt được luôn
 
 /* dùng cho kiểm thử */
-window.__cif = { provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
+window.__cif = { okAddrWord, provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S };
 })();
 
 </script>
