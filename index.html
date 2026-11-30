@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 11:05</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 11:28</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -884,7 +884,7 @@ function qrNoteCanvas(rows, title) {
 /* Đọc mã QR trên các ảnh vừa thêm. Ảnh là thẻ thì chịu tốn thêm vài giây đọc kỹ, ảnh tài liệu chỉ đọc nhanh. */
 async function qrNotesFor(added, srcs) {
   if (!$('qrNote').checked || !window.CIFQR) return [];
-  const seen = new Set(), out = [], found = [], CAP = 2500, t0 = performance.now();
+  const seen = new Set(), out = [], found = [], CAP = 4000, t0 = performance.now();   // ảnh chụp thật hầu như chỉ đọc được bằng cách đọc kỹ, phải cho đủ thời gian
   const src = async i => (srcs && srcs[i]) || rotated(await decode(added[i].blob), added[i].rot);
   const take = (i, q) => {
     /* một thẻ chỉ cần một trang thông tin: thêm mặt trước rồi thêm mặt sau thì không làm thêm trang nữa */
@@ -901,13 +901,12 @@ async function qrNotesFor(added, srcs) {
   /* Vòng 2: ảnh nào chưa ra thì phóng to đọc kỹ. Tốn vài giây mỗi ảnh nên chỉ làm khi đang quét thẻ,
      nhiều nhất 2 ảnh, và cả vòng chỉ được tiêu chừng ấy thời gian. Nhờ vậy quét xấp tài liệu vẫn nhanh. */
   let deep = 0;
-  /* bộ đang quét đã có trang thông tin rồi thì thôi: chụp tiếp mặt sau hay trang khác của cùng khách không
-     phải đào lại, đỡ phải chờ mỗi lần đưa ảnh vào */
-  const daCo = pages.some(x => x.qrNote);
   for (let i = 0; i < added.length; i++) {
     const p = added[i], left = CAP - (performance.now() - t0);
-    /* vòng 1 đã ra mã QR thì thôi: hai mặt của một thẻ chỉ cần một trang thông tin, đào thêm chỉ tốn thời gian */
-    if (found.length || daCo || deep >= 2 || left < 500) break;
+    /* vòng 1 đã ra mã QR thì thôi: hai mặt của một thẻ chỉ cần một trang thông tin, đào thêm chỉ tốn thời gian.
+       Trước đây chỗ này còn bỏ qua khi bộ ảnh đã có sẵn một trang thông tin — sai, vì chụp khách tiếp theo là
+       không đọc nữa. Khách trùng thì đã có chỗ lọc theo số CCCD ở dưới rồi. */
+    if (found.length || deep >= 2 || left < 500) break;
     if (p.qrNote || found.some(f => f.after === i)) continue;
     /* chỉ đào sâu khi đang quét thẻ: ảnh tài liệu mà cũng phóng to dò mã QR thì chờ lâu vô ích */
     if (state.addKind !== 'card' && p.kind !== 'card') continue;
