@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 11:28</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 11:49</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -885,7 +885,14 @@ function qrNoteCanvas(rows, title) {
 async function qrNotesFor(added, srcs) {
   if (!$('qrNote').checked || !window.CIFQR) return [];
   const seen = new Set(), out = [], found = [], CAP = 4000, t0 = performance.now();   // ảnh chụp thật hầu như chỉ đọc được bằng cách đọc kỹ, phải cho đủ thời gian
-  const src = async i => (srcs && srcs[i]) || rotated(await decode(added[i].blob), added[i].rot);
+  /* Dò mã QR trên TẤM THẺ ĐÃ CẮT, không dò trên cả khung hình. Thẻ đã cắt thì ô mã QR chiếm phần lớn hơn
+     nhiều nên đọc ra ngay, còn dò trên cả khung hình thì mã bé tí, mười lần hỏng chín. Vẫn lấy từ ảnh gốc
+     chứ không lấy bản đã nén lại thành JPEG. */
+  const src = async i => {
+    const p = added[i], base = (srcs && srcs[i]) || await decode(p.blob);
+    const rc = rotated(base, p.rot);
+    try { return renderPage(p, rc, 2400, { orig: true }); } catch (e) { return rc; }
+  };
   const take = (i, q) => {
     /* một thẻ chỉ cần một trang thông tin: thêm mặt trước rồi thêm mặt sau thì không làm thêm trang nữa */
     if (!q || seen.has(q.id) || pages.some(x => x.qrNote && x.qrId === q.id)) return;
