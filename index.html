@@ -364,13 +364,14 @@ body.camopen{overflow:hidden}
 .cardlab{flex:none;white-space:nowrap;margin-right:6px}
 .cardsum{font-weight:600;color:var(--ink);min-width:0;line-height:1.35;padding:4px 0}
 #cardBox summary{gap:0;min-width:0}
+.qrraw{margin:0 0 6px;padding:8px 10px;background:var(--soft,#f3f4f6);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
 </style>
 
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b29/11 23:17</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 08:22</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -393,6 +394,7 @@ body.camopen{overflow:hidden}
         </div>
       </div>
       <div class="kindsub"><label class="chk small"><input type="checkbox" id="autoAdd" checked>Tự chỉnh khi thêm ảnh</label><span class="hint" id="kindHint"></span></div>
+      <div class="kindsub"><label class="chk small"><input type="checkbox" id="qrNote" checked>Đọc mã QR trên thẻ, thêm trang thông tin</label><span class="hint">Quét được mã QR thì thêm một trang chữ ghép chung tờ A4 với thẻ. Không cần thì bỏ trang đó như trang thường.</span></div>
       </div>
       <div class="stage" id="stage">
         <div class="frame" id="frame" hidden>
@@ -577,6 +579,13 @@ body.camopen{overflow:hidden}
           <p class="hint half">Tự lấy từ mã QR hoặc ảnh thông tin CCCD (Zalo, VNeID) nếu có.</p>
         </div>
         <div class="warns notes" id="fNotes"></div>
+
+        <details class="optbox" id="qrRawBox" hidden>
+          <summary>Nguyên văn mã QR trên thẻ</summary>
+          <p class="hint">Lưu kèm bản ghi khách để sau này đối chiếu. Mở lại khách là thấy lại đoạn này.</p>
+          <pre class="qrraw" id="qrRawText"></pre>
+          <button type="button" class="linkbtn" id="qrRawCopy">Chép đoạn này</button>
+        </details>
 
         <details class="optbox" id="cardBox">
           <summary><span class="cardlab">Thẻ ghi nợ:</span><span class="cardsum" id="cardSum"></span></summary>
@@ -834,13 +843,91 @@ async function ingest(c, extra) {
   drawThumb(p, cc);
   return p;
 }
+/* Trang thông tin đọc từ mã QR trên thẻ: ghi các ô ra một tờ chữ riêng rồi ghép chung tờ A4 với thẻ.
+   Làm thành trang riêng nên thẻ vẫn giữ đúng cỡ in thật, chữ không che mặt thẻ, và bỏ đi thì xóa như trang thường. */
+function qrNoteCanvas(rows) {
+  const W = 1654, PAD = 70, LH = 76, LAB = 430;
+  const F = (w, px) => w + ' ' + px + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = F(400, 44);
+  const wrap = (t, max) => {
+    const out = []; let line = '';
+    for (const w of String(t).split(/\s+/)) { const t2 = line ? line + ' ' + w : w; if (line && m.measureText(t2).width > max) { out.push(line); line = w; } else line = t2; }
+    if (line) out.push(line);
+    return out;
+  };
+  const body = rows.map(([k, v]) => [k, wrap(v, W - PAD * 2 - LAB)]);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = Math.round(PAD * 2 + 94 + body.reduce((a, r) => a + r[1].length * LH, 0));
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+  x.textBaseline = 'top';
+  x.fillStyle = '#111111'; x.font = F(700, 52);
+  x.fillText('Thông tin đọc từ mã QR trên thẻ', PAD, PAD);
+  x.strokeStyle = '#999999'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(PAD, PAD + 74); x.lineTo(W - PAD, PAD + 74); x.stroke();
+  let y = PAD + 94;
+  for (const [k, ls] of body) {
+    x.font = F(400, 44); x.fillStyle = '#555555'; x.fillText(k, PAD, y);
+    x.font = F(600, 44); x.fillStyle = '#111111';
+    ls.forEach((l, i) => x.fillText(l, PAD + LAB, y + i * LH));
+    y += ls.length * LH;
+  }
+  return c;
+}
+/* Đọc mã QR trên các ảnh vừa thêm. Ảnh là thẻ thì chịu tốn thêm vài giây đọc kỹ, ảnh tài liệu chỉ đọc nhanh. */
+async function qrNotesFor(added, srcs) {
+  if (!$('qrNote').checked || !window.CIFQR) return [];
+  const seen = new Set(), out = [], found = [], CAP = 2500, t0 = performance.now();
+  const src = async i => (srcs && srcs[i]) || rotated(await decode(added[i].blob), added[i].rot);
+  const take = (i, q) => {
+    /* một thẻ chỉ cần một trang thông tin: thêm mặt trước rồi thêm mặt sau thì không làm thêm trang nữa */
+    if (!q || seen.has(q.id) || pages.some(x => x.qrNote && x.qrId === q.id)) return;
+    seen.add(q.id); found.push({ after: i, q });
+  };
+  /* Vòng 1: liếc nhanh mọi ảnh. Ảnh quét phẳng hầu như ra ngay ở vòng này nên quét cả xấp tài liệu vẫn nhanh. */
+  for (let i = 0; i < added.length; i++) {
+    if (added[i].qrNote) continue;
+    if (performance.now() - t0 > CAP) break;   // thêm cả xấp dày thì liếc được đến đâu hay đến đó
+    /* đọc trên ảnh gốc: bản lưu trong trang đã nén lại thành JPEG, mã QR nhỏ dễ bị vỡ không đọc nổi */
+    try { take(i, await window.CIFQR.read(await src(i), 0)); } catch (e) {}
+  }
+  /* Vòng 2: ảnh nào chưa ra thì phóng to đọc kỹ. Tốn vài giây mỗi ảnh nên chỉ làm với ảnh được nhận là thẻ
+     (hoặc khi chỉ thêm một hai ảnh), nhiều nhất 2 ảnh, và cả vòng chỉ được tiêu chừng ấy thời gian.
+     Nhờ vậy quét cả xấp tài liệu vẫn nhanh như trước. */
+  let deep = 0;
+  for (let i = 0; i < added.length; i++) {
+    const p = added[i], left = CAP - (performance.now() - t0);
+    /* vòng 1 đã ra mã QR thì thôi: hai mặt của một thẻ chỉ cần một trang thông tin, đào thêm chỉ tốn thời gian */
+    if (found.length || deep >= 2 || left < 500) break;
+    if (p.qrNote || found.some(f => f.after === i)) continue;
+    if (added.length > 3) break;                                // thêm nhiều ảnh một lúc là quét xấp tài liệu, không đào sâu
+    if (p.kind !== 'card' && added.length > 2) continue;
+    deep++;
+    try {
+      setBusy('Đang tìm mã QR trên ảnh ' + (i + 1)); await tick();
+      window.CIFQR.budget(Math.max(400, left - 700));   // chừa thời gian cho phần dò ô nhỏ
+      take(i, await window.CIFQR.read(await src(i), 2));
+    } catch (e) {}
+  }
+  for (const f of found) {
+    try {
+      const note = await ingest(qrNoteCanvas(window.CIFQR.lines(f.q)), { kind: 'doc', filter: 'orig', sharp: 0, join: true, qrNote: true, qrId: f.q.id });
+      if (note) out.push({ after: f.after, page: note });
+    } catch (e) {}
+  }
+  setBusy(null);
+  return out;
+}
 async function addFiles(files) {
   const list = Array.from(files || []);
   if (!list.length) return;
   setBusy('Đang đọc ảnh…');
   const added = [];
+  const srcs = [];
   for (const f of list) {
-    try { added.push(await ingest(await decode(f))); }
+    try { const c = await decode(f); added.push(await ingest(c)); srcs.push(c); }
     catch (e) { toast('Không đọc được ảnh ' + (f.name || '')); }
   }
   setBusy(null);
@@ -861,14 +948,21 @@ async function addFiles(files) {
     if (want === 'card' && p.kind !== 'card' && (!auto || (ar > 1.45 && ar < 1.78))) { p.kind = 'card'; if (p.filter === 'doc' || p.filter === 'bw') p.filter = 'color'; drawThumb(p, rotated(await decode(p.blob), p.rot)); }
     if (want === 'doc' && p.kind !== 'doc') p.kind = 'doc';
   }
+  let notes = [];
+  try { notes = await qrNotesFor(added, srcs); } catch (e) { setBusy(null); }
+  srcs.length = 0;   // thả ảnh gốc cho đỡ tốn bộ nhớ
+  /* xếp mỗi trang thông tin ngay sau ảnh đã sinh ra nó, để ghép đúng tờ A4 khi một lượt có nhiều khách */
+  const seq = [];
+  added.forEach((p, i) => { seq.push(p); notes.forEach(n => { if (n.after === i) seq.push(n.page); }); });
   for (let i = pages.length - 1; i >= 0; i--) if (pages[i].sample) pages.splice(i, 1);
   const first = pages.length;
-  pages.push(...added);
+  pages.push(...seq);
   state.cur = first;
   syncAll();
   const cards = added.filter(p => p.kind === 'card').length;
   if (auto && want === 'card' && cards < added.length) toast('Đã cắt theo thẻ ' + cards + '/' + added.length + ' ảnh. Ảnh còn lại chưa thấy cạnh thẻ: bấm Cắt rồi kéo khung, hoặc chọn Tài liệu.');
   else if (auto && cards) toast('Đã nhận ra ' + cards + ' thẻ. Hai mặt thẻ liền nhau được ghép vào một tờ A4.');
+  if (notes.length) toast('Đã đọc mã QR trên thẻ và thêm ' + notes.length + ' trang thông tin, ghép chung tờ A4 với thẻ. Không cần thì xóa trang đó.', null, 7000);
   else if (auto) toast(fixed === added.length ? 'Đã chỉnh thẳng ' + fixed + ' ảnh.'
     : fixed ? 'Đã chỉnh thẳng ' + fixed + '/' + added.length + ' ảnh. Ảnh còn lại giữ nguyên.'
     : 'Không nhận ra cạnh giấy. Ảnh được giữ nguyên, bạn có thể cắt bằng tay.');
@@ -2273,7 +2367,11 @@ window.ScanBridge = {
   count: () => pages.filter(p => !p.sample).length,
   canvases: async () => { const out = []; for (const p of pages) { if (p.sample) continue; try { out.push(rotated(await decode(p.blob), p.rot)); } catch (e) {} } return out; },
   normalize: c => { try { const r = autoFix(c); return r && r.card ? { canvas: r.canvas, turned: !!r.turned } : null; } catch (e) { return null; } },
-  deliverFiles, toast
+  deliverFiles, toast,
+  /* dùng cho kiểm thử */
+  pages: () => pages.map(p => ({ id: p.id, kind: p.kind, join: p.join, w: p.w, h: p.h, qrNote: !!p.qrNote, filter: p.filter, sample: !!p.sample })),
+  sheets: () => buildSheets().map(g => g.length),
+  noteCanvas: qrNoteCanvas
 };
 setControls();
 })();
@@ -12653,7 +12751,10 @@ function parseQR(s) {
   if (!s || s.indexOf('|') < 0) return null;
   const f = s.split('|').map(x => x.trim());
   if (!/^\d{12}$/.test(f[0])) return null;
-  const out = { id: f[0], oldId: /^(\d{9}|\d{12})$/.test(f[1] || '') ? f[1] : '', name: '', dob: '', gender: '', address: '', issue: '', expiry: '', side: f.length >= 9 ? 'back' : 'front' };   // thẻ căn cước mới (từ 7/2024): mã QR ở mặt sau, nhiều trường hơn
+  /* Ô thứ 2 là số giấy tờ cũ, gần như luôn là số CMND 9 số. Thẻ nào ghi lặp lại chính số CCCD 12 số thì để trống,
+     vì cột "Số ID cũ" phải là số giấy tờ cũ khác số hiện tại, ghi lặp vào đó là sai dữ liệu. */
+  const o1 = f[1] || '';
+  const out = { raw: s, id: f[0], oldId: /^\d{9}$/.test(o1) || (/^\d{12}$/.test(o1) && o1 !== f[0]) ? o1 : '', name: '', dob: '', gender: '', address: '', issue: '', expiry: '', side: f.length >= 9 ? 'back' : 'front' };   // thẻ căn cước mới (từ 7/2024): mã QR ở mặt sau, nhiều trường hơn
   out.name = f.find((v, i) => i > 1 && /\p{L}/u.test(v) && !/,/.test(v) && !/^(nam|nữ|nu|male|female)$/i.test(v)) || '';
   const g = f.find(v => /^(nam|nữ|nu|male|female)$/i.test(v)) || '';
   out.gender = /^(nữ|nu|female)$/i.test(g) ? 'Nữ' : g ? 'Nam' : '';
@@ -13454,7 +13555,7 @@ async function buildWorkbook(T, list) {
 }
 
 /* ---------- trạng thái & giao diện ---------- */
-const S = { customers: [], tpl: null, cardLast: null, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {} };
+const S = { customers: [], tpl: null, cardLast: null, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {}, qrRaw: '' };
 let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0, warmT = 0, lastPin = '', bioBusy = false;   // lastPin: giữ trong bộ nhớ lúc đang mở, để bật Face ID; xóa khi khóa
 const stateObj = () => ({ customers: S.customers, tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport, cardLast: S.cardLast || null });
 async function persist() { S.lastChange = Date.now(); await Vault.putJSON('state', stateObj()); }
@@ -13770,13 +13871,18 @@ function setWarn(list) {
   const top = $('fWarn'), low = $('fNotes'); top.replaceChildren(); low.replaceChildren();
   list.forEach(w => { const d = document.createElement('div'); d.className = 'wmsg' + (w.k ? ' ' + w.k : ''); d.textContent = w.t; (w.top || w.k === 'bad' ? top : low).appendChild(d); });
 }
+/* Nguyên văn chuỗi trong mã QR: giữ lại cùng bản ghi khách để sau này đối chiếu hoặc chép sang chỗ khác. */
+function showQrRaw(t) {
+  const box = $('qrRawBox'); if (!box) return;
+  box.hidden = !t; $('qrRawText').textContent = t || '';
+}
 function resetForm() {
   ['name', 'dob', 'gender', 'id', 'oldid', 'issue', 'expiry', 'phone', 'card', 'addr1', 'email', 'sms', 'wardq'].forEach(k => { F(k).value = ''; });
   closeWardList(); wardSum('');
   F('noexp').checked = false; F('expiry').disabled = false; F('nameok').checked = false;
   fillJobs('Khác'); fillProv(null); fillWard(null); F('place').value = '318';
   fillCardForm(cardDefault()); $('cardBox').open = false;
-  S.touched = new Set(); S.src = {}; S.alt = []; S.altKey = ''; S.addrAuto = '';
+  S.touched = new Set(); S.src = {}; S.alt = []; S.altKey = ''; S.addrAuto = ''; S.qrRaw = ''; showQrRaw('');
   document.querySelectorAll('#cifForm .src').forEach(b => { b.textContent = ''; b.className = 'src'; b.title = ''; });
   document.querySelectorAll('#cifForm .fld').forEach(f => { f.classList.remove('bad', 'missing', 'ok'); const e = f.querySelector('.err'); if (e) e.textContent = ''; });
   $('optBox').open = false; $('formBusy').hidden = true; setWarn([]);
@@ -13789,6 +13895,7 @@ function openForm(c, ev) {
   if (c) {
     F('name').value = c.name || ''; F('dob').value = c.dob || ''; F('gender').value = c.gender || '';
     F('id').value = c.id || ''; F('oldid').value = c.oldId || ''; F('issue').value = c.issue || '';
+    S.qrRaw = c.qr || ''; showQrRaw(S.qrRaw);
     F('place').value = c.place || placeFor(c.issue); F('expiry').value = c.noExp ? '' : (c.expiry || ''); F('noexp').checked = !!c.noExp; F('expiry').disabled = !!c.noExp;
     F('phone').value = c.phone || ''; fillJobs(c.job); F('card').value = c.addrCard || '';
     fillProv(c.np); fillWard(c.np, c.ward, c.alt); S.alt = c.alt || [];
@@ -13813,7 +13920,7 @@ function readForm() {
     name, nameOk: !!nameIssue(name) && F('nameok').checked, dob: F('dob').value, gender: F('gender').value, id: F('id').value.replace(/\D/g, ''), oldId: F('oldid').value.replace(/\D/g, ''),
     issue: F('issue').value, place: F('place').value, expiry: F('expiry').value, noExp: F('noexp').checked, phone: F('phone').value.replace(/\D/g, ''),
     job: F('job').value, addrCard: F('card').value, np, ward: F('ward').value, detail: F('addr1').value.replace(/\s+/g, ' ').trim(),
-    addr1: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a1, addr2: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a2, v2: true, email: F('email').value.trim(), alt: S.alt, card: readCard()
+    addr1: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a1, addr2: composeAddr(F('addr1').value, F('ward').value, np != null ? VN.np[np] : '').a2, v2: true, email: F('email').value.trim(), alt: S.alt, card: readCard(), qr: S.qrRaw || ''
   };
 }
 function validate(c) {
@@ -14059,6 +14166,7 @@ function compose(ev) {
   const o = ev.ocr && ev.ocr.name ? Object.assign({}, ev.ocr, { name: alignName(ev.ocr.name, (b && b.name) || (s && s.name)) }) : ev.ocr;
   const put = (k, v, tag) => { if (v && !d[k]) { d[k] = v; src[k] = tag; } };
   const zi = ev.info;   // ảnh chụp màn hình thông tin CCCD
+  if (q && q.raw && S.qrRaw !== q.raw) { S.qrRaw = q.raw; showQrRaw(q.raw); }
   if (q) { put('name', titleCase(q.name), 'qr'); put('dob', q.dob, 'qr'); put('gender', q.gender, 'qr'); put('id', q.id, 'qr'); put('oldId', q.oldId, 'qr'); put('issue', q.issue, 'qr'); put('expiry', q.expiry, 'qr'); }
   if (zi) { put('name', zi.name && titleCase(zi.name), 'info'); put('dob', zi.dob, 'info'); put('gender', zi.gender, 'info'); put('id', zi.id, 'info'); put('oldId', zi.oldId, 'info'); put('issue', zi.issue, 'info'); }
   if (b) { put('id', b.id, 'mrz'); put('dob', b.dob, 'mrz'); put('gender', b.sex, 'mrz'); }
@@ -14826,6 +14934,11 @@ $('fromScan').onclick = fromScanPages;
 $('fSave').onclick = saveForm;
 $('fCancel').onclick = closeForm;
 $('stopRead').onclick = () => stopReading();
+$('qrRawCopy').onclick = async () => {
+  const t = S.qrRaw || ''; if (!t) return;
+  try { await navigator.clipboard.writeText(t); toast('Đã chép nguyên văn mã QR.'); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('qrRawText')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('Máy không cho chép tự động. Đoạn chữ đã được chọn, bạn bấm giữ rồi chọn Copy.'); }
+};
 $('fSmsImg').onclick = () => $('fSmsFile').click();
 $('fSmsFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -14863,6 +14976,29 @@ $('resetYes').onclick = async () => { S.customers = []; await persist(); S.lastE
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { if (Vault.key) poke(); }, { passive: true }));
 prepLock().catch(() => {});   // chuẩn bị sẵn ngay khi mở trang, để chạm vào tab là hỏi khuôn mặt được luôn
 
+/* Dùng cho tab Quét tài liệu: đọc mã QR trên một trang rồi cho ra các dòng chữ để ghi lên tờ giấy.
+   hard = chịu tốn thêm vài giây để đọc mã nhỏ hoặc mờ (giới hạn 3 giây). */
+window.CIFQR = {
+  /* budget: đặt một lần cho cả lượt thêm ảnh, để quét chục trang tài liệu không phải chờ đọc kỹ từng trang */
+  budget(ms) { setQrBudget(ms); },
+  /* mức 0: liếc cả ảnh, rất nhanh. mức 1: dò thêm các ô nhỏ. mức 2: phóng to đọc mã mờ, tốn vài giây. */
+  async read(canvas, level) {
+    let q = null;
+    try { const w = qrWhole(canvas); q = w && w.data; } catch (e) {}
+    if (!q && level >= 1) { try { q = qrFrom(canvas); } catch (e) {} }
+    if (!q && level >= 2 && qrBudgetLeft()) { try { const r = await qrCardHard(canvas, null, null); q = r && r.data; } catch (e) {} }
+    return q && q.id ? q : null;
+  },
+  lines(q) {
+    if (!q) return [];
+    const out = [['Họ và tên', titleCase(q.name) || ''], ['Ngày sinh', dmy(q.dob)], ['Giới tính', q.gender || ''], ['Số CCCD', q.id || '']];
+    if (q.oldId) out.push(['Số CMND cũ', q.oldId]);
+    if (q.issue) out.push(['Ngày cấp', dmy(q.issue)]);
+    if (q.expiry) out.push(['Có giá trị đến', dmy(q.expiry)]);
+    if (q.address) out.push(['Nơi thường trú', q.address]);
+    return out.filter(r => r[1]);
+  },
+};
 /* dùng cho kiểm thử */
 window.__cif = { okAddrWord, provFromId, VN, ocrRaw: ocr, prepOCR, cardZone, readMrzZone, readIssueBack, readFront, resolveAddress, parseCardText, adaptBin, qrRead, qrCardCorners, qrCardHard, parseInfo, isInfoShot, frontQuality, composeAddr, Vault, DB, Users, splitSheet, searchWards, qrFrom, qrFind, qrWhole, qrCandidates, qrWindow, resolveAddress, resolveParts, parseQR, parseSMS, parseMRZ, parseCardText, idAgrees, nameIssue, expiryFor, placeFor, splitAddr, VN, openTemplate, buildWorkbook, wardCode, provCode, state: () => S, poolMax, pool: () => Object.keys(tess).map(l => l + ':' + tess[l].length).join(' ') };
 })();
