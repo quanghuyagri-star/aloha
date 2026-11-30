@@ -365,13 +365,15 @@ body.camopen{overflow:hidden}
 .cardsum{font-weight:600;color:var(--ink);min-width:0;line-height:1.35;padding:4px 0}
 #cardBox summary{gap:0;min-width:0}
 .qrraw{margin:0 0 6px;padding:8px 10px;background:var(--soft,#f3f4f6);border:1px solid var(--line);border-radius:8px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+.linkrow{gap:18px;align-items:center;margin:-2px 0 2px;flex-wrap:wrap}
+.linkrow .linkbtn{flex:none}
 </style>
 
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 12:52</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 13:26</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -577,8 +579,8 @@ body.camopen{overflow:hidden}
           <summary>Nguyên văn mã QR trên thẻ</summary>
           <p class="hint">Lưu kèm bản ghi khách để sau này đối chiếu. Mở lại khách là thấy lại đoạn này.</p>
           <pre class="qrraw" id="qrRawText"></pre>
-          <button type="button" class="linkbtn" id="qrRawCopy">Chép đoạn này</button>
         </details>
+        <div class="btnrow linkrow"><button type="button" class="linkbtn" id="fShot">Lưu thông tin thành ảnh</button><button type="button" class="linkbtn" id="qrRawCopy" hidden>Chép nguyên văn mã QR</button></div>
 
         <details class="optbox" id="cardBox">
           <summary><span class="cardlab">Thẻ ghi nợ:</span><span class="cardsum" id="cardSum"></span></summary>
@@ -607,7 +609,6 @@ body.camopen{overflow:hidden}
           <button class="btn" id="fSmsImg">Đọc ảnh tin nhắn</button>
           <button class="btn" id="fCancel">Hủy</button>
         </div>
-        <div class="btnrow"><button type="button" class="linkbtn" id="fShot">Lưu thông tin thành ảnh</button></div>
         <input type="file" id="fSmsFile" accept="image/*" hidden>
       </div>
 
@@ -13912,6 +13913,7 @@ function setWarn(list) {
 function showQrRaw(t) {
   const box = $('qrRawBox'); if (!box) return;
   box.hidden = !t; $('qrRawText').textContent = t || '';
+  $('qrRawCopy').hidden = !t;   // nút chép nằm cùng hàng với nút lưu ảnh, chỉ hiện khi có mã QR
 }
 function resetForm() {
   ['name', 'dob', 'gender', 'id', 'oldid', 'issue', 'expiry', 'phone', 'card', 'addr1', 'email', 'sms', 'wardq'].forEach(k => { F(k).value = ''; });
