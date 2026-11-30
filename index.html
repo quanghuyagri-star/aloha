@@ -319,7 +319,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 body.camopen{overflow:hidden}
 .camv{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:block}
 .camv[hidden]{display:none}
-.camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .camguide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .camframe{position:relative;width:min(90vw,calc(70vh*1.586));aspect-ratio:1.586/1;border:3px solid rgba(255,255,255,.95);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .2s}
 .camframe.hit{border-color:#3ddc84}
@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 09:59</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 10:29</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -637,7 +637,7 @@ body.camopen{overflow:hidden}
     <div class="camv" id="camView" hidden role="dialog" aria-modal="true" aria-label="Quét căn cước bằng camera">
     <video id="camVideo" playsinline muted autoplay></video>
     <div class="camguide" id="camGuide" aria-hidden="true"><div class="camframe" id="camFrame"><span class="camqr"></span></div></div>
-    <div class="camtop"><button class="cambtn" id="camClose" type="button">Đóng</button><div class="camstep" id="camStep" aria-live="polite"></div></div>
+    <div class="camtop"><button class="cambtn" id="camClose" type="button">Đóng</button><button class="cambtn" id="camOs" type="button">Camera máy</button><div class="camstep" id="camStep" aria-live="polite"></div></div>
     <div class="cambot"><div class="camthumbs" id="camThumbs"></div><button class="shutter" id="camShot" type="button" aria-label="Chụp"></button><button class="cambtn primary" id="camDone" type="button" disabled>Xong</button></div>
   </div>
   <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
@@ -14787,11 +14787,23 @@ async function smsIntoForm(text) {
 /* ---------- quét căn cước bằng camera ---------- */
 /* Đưa mặt trước vào khung: đọc được mã QR là tự chụp. Lật thẻ, bấm chụp mặt sau. Xong: đọc như ảnh tải lên.
    Máy không cho mở camera trong trang (hoặc bị từ chối) thì dùng camera của máy, chụp từng ảnh. */
-const CAM = { stream: null, shots: [], timer: 0, busy: false, qr: false, photo: false, sink: null };
+const CAM = { stream: null, shots: [], timer: 0, busy: false, qr: false, photo: false, sink: null, fit: null };
 function camRect(v) {   // vùng khung thẻ trên màn hình -> toạ độ trong khung hình video
   const VW = v.videoWidth, VH = v.videoHeight, r = v.getBoundingClientRect(), g = $('camFrame').getBoundingClientRect();
-  const s = Math.max(r.width / VW, r.height / VH), ox = r.left + (r.width - VW * s) / 2, oy = r.top + (r.height - VH * s) / 2;
+  const s = Math.min(r.width / VW, r.height / VH), ox = r.left + (r.width - VW * s) / 2, oy = r.top + (r.height - VH * s) / 2;   // contain: thấy trọn khung hình, không cắt mất hai bên
   return { x: (g.left - ox) / s, y: (g.top - oy) / s, w: g.width / s, h: g.height / s, VW, VH };
+}
+/* Khung ngắm phải nằm gọn trong phần ảnh thật sự hiện ra. Trước đây video hiển thị kiểu cover nên trên màn hình
+   dọc khung hình bị phóng to cắt mất hai bên: khung ngắm chỉ ứng với vài trăm pixel của ảnh gốc, chụp ra mờ tịt. */
+function camFit() {
+  const v = $('camVideo'), g = $('camFrame');
+  if (!v || !g || !v.videoWidth) return;
+  const r = v.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const s = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
+  const pw = v.videoWidth * s, ph = v.videoHeight * s, B = 6;   // B: bề dày viền khung, tính cả vào mới nằm gọn
+  const w = Math.max(120, Math.min(pw - B, (ph - B) * 1.586) * 0.96);
+  g.style.setProperty('--cw', Math.round(w) + 'px');   // đặt --cw thì cả bề ngang lẫn bề cao đều theo
 }
 function camGrab(full) {
   const v = $('camVideo'); if (!v.videoWidth) return null;
@@ -14848,15 +14860,16 @@ async function openCam() {
   let ok = false;
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     try {
-      CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
       v.srcObject = CAM.stream; await v.play().catch(() => {}); ok = true;
+      camFit(); v.onloadedmetadata = camFit; CAM.fit = camFit; addEventListener('resize', camFit);
     } catch (e) { ok = false; }
   }
   if (V.hidden) { camStop(); return; }   // người dùng đã đóng trong lúc chờ quyền camera
   if (!ok) { CAM.photo = true; V.classList.add('photo'); camStep(); return; }
   CAM.timer = setTimeout(camLoop, 500);
 }
-function camStop() { clearTimeout(CAM.timer); if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; const v = $('camVideo'); try { v.pause(); v.srcObject = null; } catch (e) {} }
+function camStop() { clearTimeout(CAM.timer); if (CAM.fit) { removeEventListener('resize', CAM.fit); CAM.fit = null; } $('camFrame').style.removeProperty('--cw'); if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; const v = $('camVideo'); try { v.pause(); v.srcObject = null; } catch (e) {} }
 function closeCam() { camStop(); $('camView').hidden = true; document.body.classList.remove('camopen'); }
 function camShot() {
   if (CAM.photo || !CAM.stream) { $('camFile').click(); return; }
@@ -14956,6 +14969,9 @@ $('qCam').onclick = openCam;
 $('qFiles').onclick = () => { warmOCR(); $('cifFiles').click(); };
 $('qScan').onclick = fromScanPages;
 $('camClose').onclick = () => { CAM.sink = null; closeCam(); CAM.shots = []; };
+/* Camera của máy cho ảnh chụp thật, nét hơn khung hình video nhiều; đổi lại phải chụp từng kiểu một.
+   Ảnh vẫn đi vào cùng một chỗ nên chụp xong vẫn nằm trong danh sách kiểu của lần mở này. */
+$('camOs').onclick = () => { CAM.photo = true; camStop(); $('camView').classList.add('photo'); camStep(); $('camFile').click(); };
 $('camShot').onclick = camShot;
 $('camDone').onclick = camDone;
 $('camFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { camAdd(await canvasFromImage(f)); } catch (x) { toast('Không mở được ảnh vừa chụp.'); } };
