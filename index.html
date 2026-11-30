@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 11:49</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 12:52</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -1377,10 +1377,7 @@ function detectQuad(img, w, h) {
       }
     }
   }
-  /* Cắt mà chỉ còn một mẩu bé thì gần như chắc chắn đã bắt nhầm vào ô bên trong thẻ (mã QR, ảnh chân dung).
-     Trả về không cắt gì: giữ nguyên cả ảnh để người dùng tự cắt, hơn là đưa ra một mẩu sai. */
-  const out = textureCheck(img, w, h, pick);
-  return out && quadArea(out) < 0.14 * w * h ? null : out;
+  return textureCheck(img, w, h, pick);
 }
 function quadArea(q) {
   let a = 0; for (let k = 0; k < 4; k++) { const u = q[k], v = q[(k + 1) % 4]; a += u[0] * v[1] - v[0] * u[1]; }
@@ -1399,9 +1396,6 @@ function textureCheck(img, w, h, pick) {
   /* the print outline is trusted only when all four edges are clear, there is print right up to each edge and the surface around is plain */
   const found = () => {
     const tc = textureCard(img, w, h, tex); if (!tc || tc.fr < 0.7) return null;
-    /* Mã QR và ô ảnh chân dung trên thẻ cũng là vân dày đặc, mà lại nhỏ. Ô nào chiếm phần quá nhỏ trong khung
-       thì là thứ nằm trong thẻ chứ không phải cả tấm thẻ: thà không cắt còn hơn cắt mất gần hết thẻ. */
-    if (quadArea(tc.q) < 0.18 * w * h) return null;
     const z = texInRing(tex.T, tc.q, w, h); if (!z || z.tin / (z.tout + 1) < 3) return null;
     return Math.min(...sideBands(tex.T, tc.q, w, h)) >= 0.35 ? tc.q : null;
   };
@@ -1414,6 +1408,9 @@ function textureCheck(img, w, h, pick) {
   const tq = found(); if (!tq) return pick;
   if (ctr < 1.5) return tq;   // the outline was a patch of the surface; the print is elsewhere
   const c2 = tq.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+  /* Ô vân nằm trong ô kia mà bé hơn hẳn thì là thứ NẰM TRONG thẻ (mã QR, ảnh chân dung), không phải cả tấm thẻ.
+     So với chính ô kia chứ không so với cả khung hình: thẻ cầm xa vẫn chiếm phần nhỏ trong khung mà vẫn là thẻ. */
+  if (quadArea(tq) < 0.35 * quadArea(q)) return pick;
   return insideQuad(q, c2) ? tq : pick;   // the card together with a strip of plain surface: keep just the card
 }
 function textureMap(img, w, h) {
