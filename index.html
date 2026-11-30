@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 08:22</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 09:13</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -614,6 +614,7 @@ body.camopen{overflow:hidden}
           <button class="btn" id="fSmsImg">Đọc ảnh tin nhắn</button>
           <button class="btn" id="fCancel">Hủy</button>
         </div>
+        <div class="btnrow"><button type="button" class="linkbtn" id="fShot">Lưu thông tin thành ảnh</button></div>
         <input type="file" id="fSmsFile" accept="image/*" hidden>
       </div>
 
@@ -845,7 +846,7 @@ async function ingest(c, extra) {
 }
 /* Trang thông tin đọc từ mã QR trên thẻ: ghi các ô ra một tờ chữ riêng rồi ghép chung tờ A4 với thẻ.
    Làm thành trang riêng nên thẻ vẫn giữ đúng cỡ in thật, chữ không che mặt thẻ, và bỏ đi thì xóa như trang thường. */
-function qrNoteCanvas(rows) {
+function qrNoteCanvas(rows, title) {
   const W = 1654, PAD = 70, LH = 76, LAB = 430;
   const F = (w, px) => w + ' ' + px + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   const m = document.createElement('canvas').getContext('2d');
@@ -856,23 +857,25 @@ function qrNoteCanvas(rows) {
     if (line) out.push(line);
     return out;
   };
-  const body = rows.map(([k, v]) => [k, wrap(v, W - PAD * 2 - LAB)]);
+  /* dòng một ô là tiêu đề nhóm, dòng hai ô là nhãn + giá trị */
+  const body = rows.map(r => r.length === 1 ? { h: r[0] } : { k: r[0], ls: wrap(r[1], W - PAD * 2 - LAB) });
   const c = document.createElement('canvas');
   c.width = W;
-  c.height = Math.round(PAD * 2 + 94 + body.reduce((a, r) => a + r[1].length * LH, 0));
+  c.height = Math.round(PAD * 2 + 94 + body.reduce((a, r) => a + (r.h ? LH + 18 : r.ls.length * LH), 0));
   const x = c.getContext('2d');
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
   x.textBaseline = 'top';
   x.fillStyle = '#111111'; x.font = F(700, 52);
-  x.fillText('Thông tin đọc từ mã QR trên thẻ', PAD, PAD);
+  x.fillText(title || 'Thông tin đọc từ mã QR trên thẻ', PAD, PAD);
   x.strokeStyle = '#999999'; x.lineWidth = 2;
   x.beginPath(); x.moveTo(PAD, PAD + 74); x.lineTo(W - PAD, PAD + 74); x.stroke();
   let y = PAD + 94;
-  for (const [k, ls] of body) {
-    x.font = F(400, 44); x.fillStyle = '#555555'; x.fillText(k, PAD, y);
+  for (const r of body) {
+    if (r.h) { y += 18; x.font = F(700, 40); x.fillStyle = '#6E5A61'; x.fillText(r.h, PAD, y); y += LH; continue; }
+    x.font = F(400, 44); x.fillStyle = '#555555'; x.fillText(r.k, PAD, y);
     x.font = F(600, 44); x.fillStyle = '#111111';
-    ls.forEach((l, i) => x.fillText(l, PAD + LAB, y + i * LH));
-    y += ls.length * LH;
+    r.ls.forEach((l, i) => x.fillText(l, PAD + LAB, y + i * LH));
+    y += r.ls.length * LH;
   }
   return c;
 }
@@ -2368,10 +2371,10 @@ window.ScanBridge = {
   canvases: async () => { const out = []; for (const p of pages) { if (p.sample) continue; try { out.push(rotated(await decode(p.blob), p.rot)); } catch (e) {} } return out; },
   normalize: c => { try { const r = autoFix(c); return r && r.card ? { canvas: r.canvas, turned: !!r.turned } : null; } catch (e) { return null; } },
   deliverFiles, toast,
+  noteCanvas: qrNoteCanvas,
   /* dùng cho kiểm thử */
   pages: () => pages.map(p => ({ id: p.id, kind: p.kind, join: p.join, w: p.w, h: p.h, qrNote: !!p.qrNote, filter: p.filter, sample: !!p.sample })),
-  sheets: () => buildSheets().map(g => g.length),
-  noteCanvas: qrNoteCanvas
+  sheets: () => buildSheets().map(g => g.length)
 };
 setControls();
 })();
@@ -14934,6 +14937,39 @@ $('fromScan').onclick = fromScanPages;
 $('fSave').onclick = saveForm;
 $('fCancel').onclick = closeForm;
 $('stopRead').onclick = () => stopReading();
+/* Lưu thông tin khách thành một tờ ảnh: khối trên là đúng những gì thẻ nói, khối dưới là phần app suy ra
+   (số điện thoại từ tin nhắn, xã/tỉnh mới sau sáp nhập) — tách ra để nhìn là biết dòng nào từ đâu mà có. */
+function shotRows() {
+  const q = (S.ev && S.ev.qr) || null;
+  const sel = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent.trim() : ''; };
+  const card = [
+    ['Họ và tên', F('name').value], ['Ngày sinh', dmy(F('dob').value)], ['Giới tính', F('gender').value],
+    ['Số CCCD', F('id').value], ['Số CMND cũ', F('oldid').value], ['Ngày cấp', dmy(F('issue').value)],
+    [F('noexp').checked ? 'Giá trị' : 'Có giá trị đến', F('noexp').checked ? 'Không thời hạn' : dmy(F('expiry').value)],
+    ['Nơi thường trú', (q && q.address) || F('card').value],
+  ].filter(r => r[1]);
+  const cif = [
+    ['Điện thoại', F('phone').value], ['Tỉnh/TP', sel('f_prov')], ['Phường/xã', sel('f_ward')],
+    ['Địa chỉ 1', F('addr1').value], ['Email', F('email').value],
+  ].filter(r => r[1]);
+  const rows = [];
+  if (card.length) rows.push(['Theo thẻ căn cước'], ...card);
+  if (cif.length) rows.push(['Điền vào hồ sơ CIF'], ...cif);
+  return rows;
+}
+$('fShot').onclick = async () => {
+  const rows = shotRows();
+  if (rows.length < 2) { toast('Chưa có thông tin nào để lưu.'); return; }
+  const SB2 = SB();
+  if (!SB2 || !SB2.noteCanvas || !SB2.deliverFiles) { toast('Chưa lưu được ảnh trên máy này.'); return; }
+  try {
+    const c = SB2.noteCanvas(rows, 'Thông tin khách hàng');
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) { toast('Không tạo được ảnh.'); return; }
+    const id = F('id').value.replace(/\D/g, '');
+    await SB2.deliverFiles([new File([blob], 'thong-tin-khach-hang' + (id ? '-' + id.slice(-4) : '') + '.png', { type: 'image/png' })], 'Lưu ảnh');
+  } catch (e) { toast('Không lưu được ảnh.'); }
+};
 $('qrRawCopy').onclick = async () => {
   const t = S.qrRaw || ''; if (!t) return;
   try { await navigator.clipboard.writeText(t); toast('Đã chép nguyên văn mã QR.'); }
