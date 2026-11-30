@@ -371,7 +371,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 09:13</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b30/11 09:59</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -517,13 +517,6 @@ body.camopen{overflow:hidden}
       </div>
     </div>
 
-    <div class="camv" id="camView" hidden role="dialog" aria-modal="true" aria-label="Quét căn cước bằng camera">
-      <video id="camVideo" playsinline muted autoplay></video>
-      <div class="camguide" id="camGuide" aria-hidden="true"><div class="camframe" id="camFrame"><span class="camqr"></span></div></div>
-      <div class="camtop"><button class="cambtn" id="camClose" type="button">Đóng</button><div class="camstep" id="camStep" aria-live="polite"></div></div>
-      <div class="cambot"><div class="camthumbs" id="camThumbs"></div><button class="shutter" id="camShot" type="button" aria-label="Chụp"></button><button class="cambtn primary" id="camDone" type="button" disabled>Xong</button></div>
-    </div>
-    <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
 
     <div class="cifmain" id="cifMain" hidden>
       <div class="panel">
@@ -544,7 +537,7 @@ body.camopen{overflow:hidden}
           <button class="btn" id="fromManual">Nhập tay</button>
         </div>
         <input type="file" id="cifFiles" accept="image/*" multiple hidden>
-        <p class="hint">Quét bằng camera: đưa mặt trước vào khung, ứng dụng tự chụp khi đọc được mã QR; lật thẻ rồi bấm chụp mặt sau. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414, ảnh chụp màn hình thông tin CCCD (Zalo, VNeID) hoặc một trang A4 ghép sẵn, theo thứ tự bất kỳ; ô nào thiếu sẽ lấy từ ảnh khác.</p>
+        <p class="hint">Quét bằng camera: đưa cả thẻ vào khung, ứng dụng tự chụp khi đọc được mã QR (thẻ căn cước mới thì mã nằm ở mặt sau); lật thẻ rồi bấm chụp mặt còn lại. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414, ảnh chụp màn hình thông tin CCCD (Zalo, VNeID) hoặc một trang A4 ghép sẵn, theo thứ tự bất kỳ; ô nào thiếu sẽ lấy từ ảnh khác.</p>
         <div class="cifbusy" id="cifBusy" aria-live="polite"></div>
         <p class="hint" id="ocrState"></p>
       </div>
@@ -640,6 +633,15 @@ body.camopen{overflow:hidden}
       </div>
     </div>
   </section>
+
+    <div class="camv" id="camView" hidden role="dialog" aria-modal="true" aria-label="Quét căn cước bằng camera">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="camguide" id="camGuide" aria-hidden="true"><div class="camframe" id="camFrame"><span class="camqr"></span></div></div>
+    <div class="camtop"><button class="cambtn" id="camClose" type="button">Đóng</button><div class="camstep" id="camStep" aria-live="polite"></div></div>
+    <div class="cambot"><div class="camthumbs" id="camThumbs"></div><button class="shutter" id="camShot" type="button" aria-label="Chụp"></button><button class="cambtn primary" id="camDone" type="button" disabled>Xong</button></div>
+  </div>
+  <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+
 </div>
 
 <div class="ed" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edTitle">
@@ -896,17 +898,19 @@ async function qrNotesFor(added, srcs) {
     /* đọc trên ảnh gốc: bản lưu trong trang đã nén lại thành JPEG, mã QR nhỏ dễ bị vỡ không đọc nổi */
     try { take(i, await window.CIFQR.read(await src(i), 0)); } catch (e) {}
   }
-  /* Vòng 2: ảnh nào chưa ra thì phóng to đọc kỹ. Tốn vài giây mỗi ảnh nên chỉ làm với ảnh được nhận là thẻ
-     (hoặc khi chỉ thêm một hai ảnh), nhiều nhất 2 ảnh, và cả vòng chỉ được tiêu chừng ấy thời gian.
-     Nhờ vậy quét cả xấp tài liệu vẫn nhanh như trước. */
+  /* Vòng 2: ảnh nào chưa ra thì phóng to đọc kỹ. Tốn vài giây mỗi ảnh nên chỉ làm khi đang quét thẻ,
+     nhiều nhất 2 ảnh, và cả vòng chỉ được tiêu chừng ấy thời gian. Nhờ vậy quét xấp tài liệu vẫn nhanh. */
   let deep = 0;
+  /* bộ đang quét đã có trang thông tin rồi thì thôi: chụp tiếp mặt sau hay trang khác của cùng khách không
+     phải đào lại, đỡ phải chờ mỗi lần đưa ảnh vào */
+  const daCo = pages.some(x => x.qrNote);
   for (let i = 0; i < added.length; i++) {
     const p = added[i], left = CAP - (performance.now() - t0);
     /* vòng 1 đã ra mã QR thì thôi: hai mặt của một thẻ chỉ cần một trang thông tin, đào thêm chỉ tốn thời gian */
-    if (found.length || deep >= 2 || left < 500) break;
+    if (found.length || daCo || deep >= 2 || left < 500) break;
     if (p.qrNote || found.some(f => f.after === i)) continue;
-    if (added.length > 3) break;                                // thêm nhiều ảnh một lúc là quét xấp tài liệu, không đào sâu
-    if (p.kind !== 'card' && added.length > 2) continue;
+    /* chỉ đào sâu khi đang quét thẻ: ảnh tài liệu mà cũng phóng to dò mã QR thì chờ lâu vô ích */
+    if (state.addKind !== 'card' && p.kind !== 'card') continue;
     deep++;
     try {
       setBusy('Đang tìm mã QR trên ảnh ' + (i + 1)); await tick();
@@ -927,12 +931,23 @@ async function addFiles(files) {
   const list = Array.from(files || []);
   if (!list.length) return;
   setBusy('Đang đọc ảnh…');
-  const added = [];
-  const srcs = [];
+  const added = [], srcs = [];
   for (const f of list) {
     try { const c = await decode(f); added.push(await ingest(c)); srcs.push(c); }
     catch (e) { toast('Không đọc được ảnh ' + (f.name || '')); }
   }
+  return addDecoded(added, srcs);
+}
+/* Ảnh chụp thẳng từ camera trong app: đã là canvas sẵn, không phải giải mã lại từ file. */
+async function addCanvases(cs) {
+  const list = Array.from(cs || []);
+  if (!list.length) return;
+  setBusy('Đang đọc ảnh…');
+  const added = [], srcs = [];
+  for (const c of list) { try { added.push(await ingest(c)); srcs.push(c); } catch (e) {} }
+  return addDecoded(added, srcs);
+}
+async function addDecoded(added, srcs) {
   setBusy(null);
   if (!added.length) return;
   const auto = $('autoAdd').checked;
@@ -2296,9 +2311,15 @@ window.addEventListener('resize', () => { if (ed) edRender(); });
 /* ---------- wiring ---------- */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-add]');
-  if (a && !busy) $(a.dataset.add).click();
+  if (a && !busy) { if (a.dataset.add === 'cam') openShoot(); else $(a.dataset.add).click(); }
 });
 $('cam').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+/* Nút chụp: mở camera trong app (chụp liền mấy kiểu, tự bấm máy khi thấy mã QR). Máy nào không mở được thì
+   rơi về camera của hệ điều hành như cũ. */
+function openShoot() {
+  if (window.CIFCAM && window.CIFCAM.open) { try { window.CIFCAM.open(addCanvases); return; } catch (e) {} }
+  $('cam').click();
+}
 $('pick').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('filters').addEventListener('click', e => {
   const b = e.target.closest('[data-f]'), p = cur(); if (!b || !p) return;
@@ -14766,7 +14787,7 @@ async function smsIntoForm(text) {
 /* ---------- quét căn cước bằng camera ---------- */
 /* Đưa mặt trước vào khung: đọc được mã QR là tự chụp. Lật thẻ, bấm chụp mặt sau. Xong: đọc như ảnh tải lên.
    Máy không cho mở camera trong trang (hoặc bị từ chối) thì dùng camera của máy, chụp từng ảnh. */
-const CAM = { stream: null, shots: [], timer: 0, busy: false, qr: false, photo: false };
+const CAM = { stream: null, shots: [], timer: 0, busy: false, qr: false, photo: false, sink: null };
 function camRect(v) {   // vùng khung thẻ trên màn hình -> toạ độ trong khung hình video
   const VW = v.videoWidth, VH = v.videoHeight, r = v.getBoundingClientRect(), g = $('camFrame').getBoundingClientRect();
   const s = Math.max(r.width / VW, r.height / VH), ox = r.left + (r.width - VW * s) / 2, oy = r.top + (r.height - VH * s) / 2;
@@ -14781,18 +14802,23 @@ function camGrab(full) {
   const cx = c.getContext('2d', { willReadFrequently: !full }); cx.drawImage(v, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
   return c;
 }
+/* Mặt nào chưa chụp; hết thì trả về rỗng. */
+function camLeft() {
+  const co = x => CAM.shots.some(s => s.label === x);
+  return !co('Mặt trước') ? 'Mặt trước' : !co('Mặt sau') ? 'Mặt sau' : '';
+}
 function camStep() {
-  const n = CAM.shots.length;
-  $('camStep').textContent = CAM.photo ? (n ? `Đã chụp ${n} ảnh. Bấm nút tròn để chụp tiếp (mặt sau), hoặc Xong.` : 'Bấm nút tròn để mở camera của máy và chụp mặt trước.')
-    : !n ? 'Mặt trước: đưa cả thẻ vào khung, mã QR ở góc trên bên phải. Ứng dụng tự chụp khi đọc được mã.'
-    : n === 1 ? 'Đã chụp mặt trước. Lật thẻ, đưa mặt sau vào khung rồi bấm nút tròn. Không cần mặt sau thì bấm Xong.'
+  const n = CAM.shots.length, con = camLeft(), da = n === 1 ? CAM.shots[0].label.toLowerCase() : '';
+  $('camStep').textContent = CAM.photo ? (n ? `Đã chụp ${n} ảnh. Bấm nút tròn để chụp tiếp${con ? ' (' + con.toLowerCase() + ')' : ''}, hoặc Xong.` : 'Bấm nút tròn để mở camera của máy và chụp thẻ.')
+    : !n ? 'Đưa cả thẻ vào khung. Ứng dụng tự chụp khi đọc được mã QR — thẻ căn cước mới thì mã nằm ở mặt sau.'
+    : n === 1 ? `Đã chụp ${da}. Lật thẻ, đưa ${con.toLowerCase()} vào khung rồi bấm nút tròn. Không cần thì bấm Xong.`
     : 'Đã chụp đủ. Bấm Xong để đọc thông tin.';
   $('camDone').disabled = !n;
   const T = $('camThumbs'); T.replaceChildren(...CAM.shots.map(s => { const f = document.createElement('figure'), im = document.createElement('img'), cap = document.createElement('figcaption'); im.src = s.thumb; im.alt = s.label; cap.textContent = s.label; f.append(im, cap); return f; }));
 }
 function camAdd(c, label) {
   const t = document.createElement('canvas'), k = 120 / Math.max(c.width, c.height); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  CAM.shots.push({ c, label: label || (CAM.shots.length ? 'Mặt sau' : 'Mặt trước'), thumb: t.toDataURL('image/jpeg', 0.7) });
+  CAM.shots.push({ c, label: label || camLeft() || 'Ảnh thêm', thumb: t.toDataURL('image/jpeg', 0.7) });
   const v = $('camView'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash');
   try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
   camStep();
@@ -14806,14 +14832,16 @@ function camLoop() {
       if (f) {
         const px = f.getContext('2d').getImageData(0, 0, f.width, f.height).data;
         const q = qrRead(px, f.width, f.height, 'dontInvert') || qrRead(adaptBin(px, f.width, f.height, 7), f.width, f.height, 'dontInvert');
-        if (q) { CAM.qr = true; $('camFrame').classList.add('hit'); const shot = camGrab(true); if (shot) camAdd(shot, 'Mặt trước'); }
+        /* Thẻ căn cước cấp từ 7/2024 có mã QR ở mặt sau, CCCD gắn chip cũ thì ở mặt trước: dán nhãn theo mã đọc được,
+           đừng đoán là mặt trước rồi bảo người dùng lật thẻ chụp lại đúng mặt vừa chụp. */
+        if (q) { CAM.qr = true; $('camFrame').classList.add('hit'); const shot = camGrab(true); if (shot) camAdd(shot, q.data && q.data.side === 'back' ? 'Mặt sau' : 'Mặt trước'); }
       }
     } catch (e) {} finally { CAM.busy = false; }
   }
   CAM.timer = setTimeout(camLoop, CAM.qr ? 800 : 220);
 }
 async function openCam() {
-  warmOCR();
+  if (!CAM.sink) warmOCR();   // chụp cho tab quét thì chưa cần nạp bộ đọc chữ
   CAM.shots = []; CAM.qr = false; CAM.photo = false; $('camFrame').classList.remove('hit');
   const V = $('camView'), v = $('camVideo');
   V.classList.remove('photo'); V.hidden = false; document.body.classList.add('camopen'); camStep();
@@ -14834,7 +14862,11 @@ function camShot() {
   if (CAM.photo || !CAM.stream) { $('camFile').click(); return; }
   const c = camGrab(true); if (c) camAdd(c);
 }
-function camDone() { const shots = CAM.shots.map(s => s.c); closeCam(); CAM.shots = []; if (shots.length) addFromCanvases(shots); }
+function camDone() {
+  const shots = CAM.shots.map(s => s.c), sink = CAM.sink;
+  CAM.sink = null; closeCam(); CAM.shots = [];
+  if (shots.length) (sink || addFromCanvases)(shots);
+}
 
 /* ---------- xuất & reset ---------- */
 async function getTemplate() {
@@ -14923,7 +14955,7 @@ $('fromCam').onclick = openCam;
 $('qCam').onclick = openCam;
 $('qFiles').onclick = () => { warmOCR(); $('cifFiles').click(); };
 $('qScan').onclick = fromScanPages;
-$('camClose').onclick = () => { closeCam(); CAM.shots = []; };
+$('camClose').onclick = () => { CAM.sink = null; closeCam(); CAM.shots = []; };
 $('camShot').onclick = camShot;
 $('camDone').onclick = camDone;
 $('camFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { camAdd(await canvasFromImage(f)); } catch (x) { toast('Không mở được ảnh vừa chụp.'); } };
@@ -15014,6 +15046,11 @@ prepLock().catch(() => {});   // chuẩn bị sẵn ngay khi mở trang, để c
 
 /* Dùng cho tab Quét tài liệu: đọc mã QR trên một trang rồi cho ra các dòng chữ để ghi lên tờ giấy.
    hard = chịu tốn thêm vài giây để đọc mã nhỏ hoặc mờ (giới hạn 3 giây). */
+/* Camera trong app, dùng chung cho cả tab Quét tài liệu: chụp liền mấy kiểu trong một lần mở, có khung ngắm,
+   tự dán nhãn mặt trước / mặt sau, và tự bấm máy khi thấy mã QR trong khung. sink nhận các ảnh đã chụp. */
+window.CIFCAM = {
+  open(sink) { CAM.sink = typeof sink === 'function' ? sink : null; openCam(); },
+};
 window.CIFQR = {
   /* budget: đặt một lần cho cả lượt thêm ảnh, để quét chục trang tài liệu không phải chờ đọc kỹ từng trang */
   budget(ms) { setQrBudget(ms); },
