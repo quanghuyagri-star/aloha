@@ -157,7 +157,7 @@ button{font:inherit;color:inherit}
 .sl .row output{font-family:var(--mono);color:var(--muted);font-size:13px}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;text-transform:none;letter-spacing:0}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .edbox{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px 6px}
 .edbox .seg{margin-bottom:4px}
 .edbox .seg button{min-height:38px;font-size:13.5px}
@@ -172,7 +172,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .stagebar{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px}
 .stagebar .btn{width:100%;padding:0 6px}
 .stagebar .del{color:var(--danger)}
-.kindrow{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.kindrow{display:grid;grid-template-columns:1fr 2fr;align-items:stretch;gap:6px}.kindrow .seg>button{height:100%}.kindrow #cropBtn{min-height:44px;flex-direction:row;gap:6px;font-size:14px;font-weight:500}
 .kindrow .kl{font-size:13px;font-weight:600;color:var(--muted)}
 .kindrow .seg button{min-height:40px}
 .kindsub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b01/12 17:39</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b03/12 14:05</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -391,14 +391,14 @@ body.camopen{overflow:hidden}
         <button class="btn sm" id="rotR" data-p>Xoay phải<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
         <button class="btn sm del" id="delBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Xóa</button>
       </div>
-      <div class="kindrow"><span class="kl">Loại trang</span>
+      <div class="kindrow"><button class="tool" id="cropBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>Cắt</button>
         <div class="seg c2" id="kinds" role="group" aria-label="Loại trang">
           <button data-k="doc">Tài liệu</button>
           <button data-k="card">Thẻ, CCCD</button>
         </div>
       </div>
-      <div class="kindsub"><label class="chk small"><input type="checkbox" id="autoAdd" checked>Tự chỉnh khi thêm ảnh</label><span class="hint" id="kindHint"></span></div>
-      <div class="kindsub"><label class="chk small"><input type="checkbox" id="qrNote" checked>Đọc mã QR trên thẻ, thêm trang thông tin</label><span class="hint">Quét được mã QR thì thêm một trang chữ ghép chung tờ A4 với thẻ. Không cần thì bỏ trang đó như trang thường.</span></div>
+      <div class="kindsub"><label class="chk small"><input type="checkbox" id="autoAdd" checked>Tự chỉnh khi thêm ảnh</label></div>
+      <div class="kindsub"><label class="chk small"><input type="checkbox" id="qrNote" checked>Đọc mã QR trên thẻ, thêm trang thông tin</label></div>
       </div>
       <div class="stage" id="stage">
         <div class="frame" id="frame" hidden>
@@ -451,7 +451,6 @@ body.camopen{overflow:hidden}
       <div class="sec">
         <div class="lbl"><span>Chỉnh trang</span><button class="linkbtn" id="restoreBtn" data-p>Khôi phục ảnh gốc</button></div>
         <div class="tools">
-          <button class="tool" id="cropBtn" data-p><svg class="i" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>Cắt</button>
           <button class="tool" id="mvL" data-p><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Dời trái</button>
           <button class="tool" id="mvR" data-p><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Dời phải</button>
         </div>
@@ -468,10 +467,10 @@ body.camopen{overflow:hidden}
       <div class="sec exp" id="outSec">
         <div class="lbl">Bố cục tờ A4</div>
         <div class="seg c4" id="layouts" role="group" aria-label="Số ảnh mỗi tờ">
-          <button data-l="auto" aria-pressed="true">Tự động</button>
+          <button data-l="auto" aria-pressed="false">Tự động</button>
           <button data-l="1" aria-pressed="false">1 ảnh</button>
           <button data-l="2" aria-pressed="false">2 ảnh</button>
-          <button data-l="4" aria-pressed="false">4 ảnh</button>
+          <button data-l="4" aria-pressed="true">4 ảnh</button>
         </div>
         <label class="chk" id="joinRow"><input type="checkbox" id="joinPrev" data-p>Ghép chung tờ A4 với trang trước</label>
         <div class="sheets" id="sheets" aria-label="Xem trước các tờ"></div>
@@ -678,7 +677,7 @@ const QUAL = { low: { side: 1600, q: 0.78 }, std: { side: 2400, q: 0.88 }, high:
 const QHINT = { low: 'Nhẹ: cạnh dài khoảng 1600 px, file nhỏ, hợp gửi tin nhắn.', std: 'Chuẩn: cạnh dài khoảng 2400 px, đọc rõ khi in A4.', high: 'Cao: cạnh dài khoảng 3200 px, nét nhất, file lớn hơn. Ảnh gốc nhỏ hơn thì giữ nguyên, không phóng to.' };
 const stage = $('stage'), frame = $('frame'), cv = $('cv'), box = $('box'), cropEl = $('crop');
 const pages = [];
-const state = { cur: -1, size: 'a4', q: 'low', layout: 'auto', addKind: null };   // q: mặc định xuất file nhẹ   // addKind: loại cho ảnh thêm vào (null: tự nhận)
+const state = { cur: -1, size: 'a4', q: 'low', layout: '4', addKind: null };   // q: mặc định xuất file nhẹ   // addKind: loại cho ảnh thêm vào (null: tự nhận)
 const A4W = 595.28, A4H = 841.89, CARD_W = 85.6 * 72 / 25.4, CARD_H = 53.98 * 72 / 25.4;
 let cropMode = false, draft = null, showOrig = false, busy = false, dlOk = null, dl = null;
 let view = null, uid = 0, rtoken = 0, raf = 0, thumbTimer = 0, toastTimer = 0;
@@ -1689,9 +1688,10 @@ async function setKind(p, k) {
   } finally { setBusy(null); }
   syncAll(); toast(msg);
 }
-function kindHint() {
+function kindHint() {   /* đã bỏ dòng gợi ý cho gọn màn hình; giữ hàm để chỗ gọi không phải sửa */
+  const e = $('kindHint'); if (!e) return;
   const auto = $('autoAdd').checked, k = state.addKind;
-  $('kindHint').textContent = !auto ? 'Ảnh thêm vào giữ nguyên.' : k === 'card' ? 'Ảnh thêm vào: tự cắt theo thẻ.' : k === 'doc' ? 'Ảnh thêm vào: xử lý như tài liệu.' : 'Ảnh thêm vào: tự nhận tài liệu hay thẻ.';
+  e.textContent = !auto ? 'Ảnh thêm vào giữ nguyên.' : k === 'card' ? 'Ảnh thêm vào: tự cắt theo thẻ.' : k === 'doc' ? 'Ảnh thêm vào: xử lý như tài liệu.' : 'Ảnh thêm vào: tự nhận tài liệu hay thẻ.';
 }
 async function restoreCur() {
   const p = cur(); if (!p || !p.prev) return;
@@ -1820,6 +1820,30 @@ function setControls() {
 }
 function syncAll() { syncControls(); renderStrip(); setControls(); refresh(); }
 function select(i) { if (cropMode) endCrop(false); state.cur = i; syncAll(); }
+/* Gạt ngang trên khung ảnh để đổi trang: gạt trái là trang sau, gạt phải là trang trước.
+   Chỉ ăn khi vuốt ngang rõ hơn vuốt dọc, để không chặn cuộn trang; đang mở khung cắt thì tắt. */
+(() => {
+  const st = $('stage'); if (!st) return;
+  let x0 = 0, y0 = 0, pid = null;
+  const thoi = () => { pid = null; };
+  st.addEventListener('pointerdown', e => {
+    if (cropMode || busy || pages.length < 2) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.crop')) return;
+    pid = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+  }, { passive: true });
+  st.addEventListener('pointerup', e => {
+    if (pid !== e.pointerId) return; pid = null;
+    if (cropMode || busy || pages.length < 2) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const j = state.cur + (dx < 0 ? 1 : -1);
+    if (j < 0 || j >= pages.length) return;
+    select(j);
+  }, { passive: true });
+  st.addEventListener('pointercancel', thoi, { passive: true });
+  st.addEventListener('pointerleave', thoi, { passive: true });
+})();
 function setBusy(msg) {
   busy = !!msg; const b = $('busy'); b.hidden = !msg; b.textContent = msg || ''; setControls();
 }
