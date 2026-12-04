@@ -64,7 +64,7 @@ h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em;text-wrap:balan
   position:relative;height:min(52vh,480px);background:var(--stage);border-radius:12px;
   display:grid;place-items:center;overflow:hidden;
 }
-.frame{position:relative;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);background:#fff;-webkit-user-select:none;user-select:none}
+#stage{touch-action:pan-y}.frame{position:relative;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);background:#fff;-webkit-user-select:none;user-select:none}
 .frame canvas{display:block;width:100%;height:100%}
 .frame.cropping{touch-action:none}
 .crop{position:absolute;inset:0}
@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b03/12 14:05</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b04/12 14:13</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -1407,7 +1407,15 @@ function textureCheck(img, w, h, pick) {
   const s1 = d(q[0], q[1]) + d(q[3], q[2]), s2 = d(q[0], q[3]) + d(q[1], q[2]), ar = Math.max(s1, s2) / Math.min(s1, s2);
   const band = ar > 1.42 && ar < 1.8 ? Math.min(...sideBands(tex.T, q, w, h)) : 1;
   if (ctr >= 1.5 && band >= 0.3) return pick;
-  const tq = found(); if (!tq) return pick;
+  const tq = found();
+  if (!tq) {
+    /* Không có vân in nào xác nhận, mà ô tìm được lại vừa bé (dưới 1/5 khung hình) vừa bị nhiễu
+       bao quanh (ctr thấp nghĩa là ngoài ô cũng lắm vân như trong ô): gần như chắc chắn đây là một
+       mảnh NẰM TRONG thẻ — ảnh chân dung, con dấu, ô vân tay. Thà để nguyên ảnh cho người dùng tự
+       cắt, còn hơn cắt nhầm vào giữa thẻ. */
+    if (ctr < 1.5 && quadArea(q) < 0.20 * w * h) return null;
+    return pick;
+  }
   if (ctr < 1.5) return tq;   // the outline was a patch of the surface; the print is elsewhere
   const c2 = tq.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
   /* Ô vân nằm trong ô kia mà bé hơn hẳn thì là thứ NẰM TRONG thẻ (mã QR, ảnh chân dung), không phải cả tấm thẻ.
@@ -1820,29 +1828,46 @@ function setControls() {
 }
 function syncAll() { syncControls(); renderStrip(); setControls(); refresh(); }
 function select(i) { if (cropMode) endCrop(false); state.cur = i; syncAll(); }
-/* Gạt ngang trên khung ảnh để đổi trang: gạt trái là trang sau, gạt phải là trang trước.
-   Chỉ ăn khi vuốt ngang rõ hơn vuốt dọc, để không chặn cuộn trang; đang mở khung cắt thì tắt. */
+/* Gạt ngang trên khung ảnh để đổi trang. Ảnh đi theo ngón tay rồi trượt vào cho mượt.
+   touch-action:pan-y nhường chiều dọc cho trình duyệt nên cuộn trang không bị giật. */
 (() => {
   const st = $('stage'); if (!st) return;
-  let x0 = 0, y0 = 0, pid = null;
-  const thoi = () => { pid = null; };
+  let x0 = 0, y0 = 0, pid = null, keo = false, rong = 1;
+  const F = () => $('frame');
+  const dat = (dx, muot) => { const f = F(); if (!f) return;
+    f.style.transition = muot ? 'transform .18s ease-out' : 'none';
+    f.style.transform = dx ? 'translateX(' + dx.toFixed(1) + 'px)' : ''; };
+  const thoi = () => { if (pid === null) return; pid = null; keo = false; dat(0, true); };
+  const duocPhep = () => !cropMode && !busy && pages.length > 1;
   st.addEventListener('pointerdown', e => {
-    if (cropMode || busy || pages.length < 2) return;
+    if (!duocPhep()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest('.crop')) return;
-    pid = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+    pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; keo = false; rong = st.clientWidth || 1;
+  }, { passive: true });
+  st.addEventListener('pointermove', e => {
+    if (pid !== e.pointerId || !duocPhep()) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!keo) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; keo = true; try { st.setPointerCapture(pid); } catch (x) {} }
+    const het = (dx > 0 && state.cur <= 0) || (dx < 0 && state.cur >= pages.length - 1);
+    dat(het ? dx * 0.22 : dx, false);   // hết trang thì nặng tay lại cho biết là hết
   }, { passive: true });
   st.addEventListener('pointerup', e => {
-    if (pid !== e.pointerId) return; pid = null;
-    if (cropMode || busy || pages.length < 2) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (pid !== e.pointerId) return;
+    const dx = e.clientX - x0, dangKeo = keo; pid = null; keo = false;
+    if (!dangKeo || !duocPhep()) { dat(0, true); return; }
     const j = state.cur + (dx < 0 ? 1 : -1);
-    if (j < 0 || j >= pages.length) return;
-    select(j);
+    if (Math.abs(dx) < Math.max(45, rong * 0.18) || j < 0 || j >= pages.length) { dat(0, true); return; }
+    dat(0, false); select(j);
+    const f = F(); if (!f) return;
+    f.style.transition = 'none';
+    f.style.transform = 'translateX(' + (dx < 0 ? rong * 0.34 : -rong * 0.34) + 'px)';
+    f.style.opacity = '.4';
+    requestAnimationFrame(() => { const g = F(); if (!g) return;
+      g.style.transition = 'transform .17s ease-out, opacity .17s ease-out';
+      g.style.transform = ''; g.style.opacity = ''; });
   }, { passive: true });
   st.addEventListener('pointercancel', thoi, { passive: true });
-  st.addEventListener('pointerleave', thoi, { passive: true });
 })();
 function setBusy(msg) {
   busy = !!msg; const b = $('busy'); b.hidden = !msg; b.textContent = msg || ''; setControls();
