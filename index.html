@@ -172,7 +172,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent)}
 .stagebar{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:8px}
 .stagebar .btn{width:100%;padding:0 6px}
 .stagebar .del{color:var(--danger)}
-.kindrow{display:grid;grid-template-columns:1fr 2fr;align-items:stretch;gap:6px}.kindrow .seg>button{height:100%}.kindrow #cropBtn{min-height:44px;flex-direction:row;gap:6px;font-size:14px;font-weight:500}
+.svcrow{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:10px;margin:6px 0}.kindrow{display:grid;grid-template-columns:1fr 2fr;align-items:stretch;gap:6px}.kindrow .seg>button{height:100%}.kindrow #cropBtn{min-height:44px;flex-direction:row;gap:6px;font-size:14px;font-weight:500}
 .kindrow .kl{font-size:13px;font-weight:600;color:var(--muted)}
 .kindrow .seg button{min-height:40px}
 .kindsub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b04/12 14:13</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b08/12 19:32</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -617,6 +617,16 @@ body.camopen{overflow:hidden}
         <div class="kv"><h2>Danh sách khách hàng</h2><span class="mono hint" id="listCount">0 khách</span></div>
         <div class="clist" id="clist"></div>
         <div class="warns" id="xlsWarn"></div>
+        <div class="svcrow"><span class="kl">Đăng ký SMS</span>
+          <div class="seg c2" id="svcSms" role="group" aria-label="Đăng ký SMS">
+            <button data-v="N" aria-pressed="true">N</button><button data-v="Y" aria-pressed="false">Y</button>
+          </div>
+        </div>
+        <div class="svcrow"><span class="kl">Đăng ký Plus</span>
+          <div class="seg c2" id="svcPlus" role="group" aria-label="Đăng ký Plus">
+            <button data-v="N" aria-pressed="true">N</button><button data-v="Y" aria-pressed="false">Y</button>
+          </div>
+        </div>
         <div class="btnrow">
           <button class="btn primary" id="xlsBtn">Xuất Excel</button>
           <button class="btn danger" id="resetBtn">Reset</button>
@@ -13607,7 +13617,11 @@ async function buildWorkbook(T, list) {
         N: 'Cá nhân', P: 'Tư nhân', R: c.job || 'Khác', T: 'Chứng minh thư/Thẻ căn cước công dân', U: c.id, V: c.oldId || '',
         W: ymd(c.issue), X: c.noExp ? '' : ymd(c.expiry), Y: c.noExp ? 'Y' : 'N', Z: c.place, AC: 'Nơi ở', AE: 'VIETNAM',
         AF: pv ? pv.code : '', AH: wd ? wd.code : '', AJ: addrOf(c).a1, AK: addrOf(c).a2, AM: c.email || '',
-        AN: 'Y', AO: '205', AP: 'Tài khoản thanh toán'   // cột dịch vụ khác (SMS, OTT, thẻ…) mẫu chỉ nhận "Y" hoặc trống: không đăng ký thì để trống
+        AN: 'Y', AO: '205', AP: 'Tài khoản thanh toán',
+        /* AQ Đăng ký SMS, AR Đăng ký Plus: CIF PRO bắt buộc chữ rõ ràng Y hoặc N, để trống là nó báo
+           "cần Y/N rõ ràng" và không nạp được file. Mặc định N, gạt sang Y ở chỗ xuất file. */
+        AQ: (S.svc && S.svc.sms) === 'Y' ? 'Y' : 'N',
+        AR: (S.svc && S.svc.plus) === 'Y' ? 'Y' : 'N'   // các cột dịch vụ còn lại (EMB, OTT) CIF PRO không bắt buộc: vẫn để trống
       });
       const ag = pv ? pv.name : '', ai = wd ? wd.name : '';
       Object.assign(F, {
@@ -13645,9 +13659,9 @@ async function buildWorkbook(T, list) {
 }
 
 /* ---------- trạng thái & giao diện ---------- */
-const S = { customers: [], tpl: null, cardLast: null, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {}, qrRaw: '' };
+const S = { customers: [], tpl: null, cardLast: null, svc: { sms: 'N', plus: 'N' }, edit: null, lastChange: 0, lastExport: 0, notes: [], alt: [], altKey: '', ev: null, touched: new Set(), src: {}, qrRaw: '' };
 let tplBytes = null, idleT = 0, unlocking = false, wrong = 0, waitUntil = 0, warmT = 0, lastPin = '', bioBusy = false;   // lastPin: giữ trong bộ nhớ lúc đang mở, để bật Face ID; xóa khi khóa
-const stateObj = () => ({ customers: S.customers, tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport, cardLast: S.cardLast || null });
+const stateObj = () => ({ customers: S.customers, tpl: S.tpl, lastChange: S.lastChange, lastExport: S.lastExport, cardLast: S.cardLast || null, svc: S.svc });
 async function persist() { S.lastChange = Date.now(); await Vault.putJSON('state', stateObj()); }
 const mask = (s, a, b) => s ? s.slice(0, a) + '•'.repeat(Math.max(2, s.length - a - b)) + s.slice(-b) : '';
 const busyMsg = m => { $('cifBusy').textContent = m || ''; };
@@ -13726,7 +13740,7 @@ async function pinGo() {
       if (!(await Vault.unlock(p1, LOCK.pid))) { wrong++; if (wrong >= 5) { waitUntil = Date.now() + 30000; wrong = 0; } $('pinErr').textContent = 'Mã PIN không đúng.'; return; }
       wrong = 0;
       const st = await Vault.getJSON('state') || {};
-      Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
+      Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null, svc: Object.assign({ sms: 'N', plus: 'N' }, st.svc || {}) });
     }
     lastPin = p1;
     await finishUnlock();
@@ -13738,7 +13752,7 @@ async function finishUnlock() {
   await DB.set('lastUser', Vault.pid);
   S.who = (LOCK.users.find(u => u.id === Vault.pid) || (await Users.list()).find(u => u.id === Vault.pid) || {}).name || '';
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  $('pinErr').textContent = ''; showMain();
+  $('pinErr').textContent = ''; svcSync(); showMain();
 }
 /* Mở bằng Face ID / vân tay: lấy lại mã PIN đã cất rồi mở kho như bình thường. */
 async function bioGo(cached) {
@@ -13754,7 +13768,7 @@ async function bioGo(cached) {
     }
     wrong = 0; lastPin = pin;
     const st = await Vault.getJSON('state') || {};
-    Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null });
+    Object.assign(S, { customers: st.customers || [], tpl: st.tpl || null, lastChange: st.lastChange || 0, lastExport: st.lastExport || 0, cardLast: st.cardLast || null, svc: Object.assign({ sms: 'N', plus: 'N' }, st.svc || {}) });
     await finishUnlock();
   } catch (e) {
     $('bioHint').textContent = 'Bấm nút trên để quét lại.';
@@ -15099,6 +15113,23 @@ $('cifFiles').onchange = async e => {
   addFromCanvases(cs);
 };
 $('fromScan').onclick = fromScanPages;
+/* Hai ô Đăng ký SMS / Đăng ký Plus ở chỗ xuất file: mặc định N vì CIF PRO bắt buộc có Y hoặc N,
+   bấm để đổi sang Y, và nhớ lại cho những lần xuất sau. */
+function svcSync() {
+  for (const [id, k] of [['svcSms', 'sms'], ['svcPlus', 'plus']]) {
+    const box = $(id); if (!box) continue;
+    for (const b of box.querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === (S.svc && S.svc[k])));
+  }
+}
+for (const [id, k] of [['svcSms', 'sms'], ['svcPlus', 'plus']]) {
+  const box = $(id); if (!box) continue;
+  box.onclick = e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    if (!S.svc) S.svc = { sms: 'N', plus: 'N' };
+    S.svc[k] = b.dataset.v === 'Y' ? 'Y' : 'N';
+    svcSync(); persist();
+  };
+}
 $('fSave').onclick = saveForm;
 $('fCancel').onclick = closeForm;
 $('stopRead').onclick = () => stopReading();
