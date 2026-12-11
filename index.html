@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b11/12 18:25</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b11/12 19:10</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -2198,31 +2198,38 @@ function makeSample() {
   x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 40; x.shadowOffsetY = 14; x.fillStyle = '#efebe0'; x.fillRect(-550, -780, 1100, 1560);
   x.shadowColor = 'transparent'; x.fillStyle = '#1f2733';
   const L = -480, R = 480; let y = -690;
-  x.font = '600 30px ' + F; x.fillText('TÀI LIỆU MẪU ĐỂ THỬ MÁY QUÉT', L, y);
-  x.font = '400 24px ' + F; y += 36; x.fillText('Dùng để thử chỉnh thẳng và làm rõ chữ', L, y);
-  y += 32; x.fillText('Nội dung trang này chỉ là ví dụ', L, y);
-  y += 100; x.textAlign = 'center'; x.font = '700 54px ' + F; x.fillText('BẢNG KÊ VẬT TƯ VĂN PHÒNG', 0, y);
-  y += 48; x.font = '400 26px ' + F; x.fillText('Số: 000128 · Ngày 02 tháng 11 năm 2026', 0, y);
-  x.textAlign = 'left'; y += 70; x.font = '400 28px ' + F; x.fillText('Bộ phận: Kho văn phòng', L, y);
-  y += 40; x.fillText('Người kiểm kê: ..............................', L, y);
-  y += 40; x.fillRect(L, y, 960, 2);
-  const cols = { stt: L + 8, ten: L + 66, dvt: L + 470, sl: L + 690, gia: L + 830, tt: R };
-  y += 42; x.font = '600 24px ' + F; x.fillText('STT', cols.stt, y); x.fillText('Tên hàng', cols.ten, y); x.fillText('ĐVT', cols.dvt, y);
-  x.textAlign = 'right'; x.fillText('SL', cols.sl, y); x.fillText('Đơn giá', cols.gia, y); x.fillText('Thành tiền', cols.tt, y);
-  y += 16; x.fillRect(L, y, 960, 2);
-  const rows = [['Giấy in A4 (500 tờ)', 'Ream', '10', '78.000', '780.000'], ['Bút bi xanh', 'Cây', '50', '4.500', '225.000'],
-    ['Sổ lò xo A5', 'Quyển', '20', '22.000', '440.000'], ['Kẹp giấy 32mm', 'Hộp', '12', '9.500', '114.000'],
-    ['Băng keo trong 48mm', 'Cuộn', '24', '11.000', '264.000'], ['Pin AA', 'Vỉ', '8', '32.000', '256.000']];
-  x.font = '400 26px ' + F;
-  rows.forEach((r, i) => {
-    y += 56; x.textAlign = 'left'; x.fillText(String(i + 1), cols.stt, y); x.fillText(r[0], cols.ten, y); x.fillText(r[1], cols.dvt, y);
-    x.textAlign = 'right'; x.fillText(r[2], cols.sl, y); x.fillText(r[3], cols.gia, y); x.fillText(r[4], cols.tt, y);
+  x.font = '600 29px ' + F; x.fillText('HƯỚNG DẪN SỬ DỤNG PHẦN MỀM QUÉT TÀI LIỆU', L, y);
+  x.font = '400 23px ' + F; y += 34; x.fillText('Trang này cũng dùng để thử chỉnh thẳng và làm rõ chữ', L, y);
+  y += 74; x.textAlign = 'center'; x.font = '600 30px ' + F; x.fillText('Chụp ảnh hay tải ảnh', 0, y);
+  y += 56; x.font = '700 50px ' + F; x.fillText('BẮT ĐẦU BẰNG MẶT THẺ CÓ MÃ QR', 0, y);
+  x.textAlign = 'left'; y += 40; x.fillRect(L, y, 960, 2);
+  /* Mỗi mục: một dòng đầu đậm rồi vài dòng nhỏ giải thích. Giữ nhiều cỡ chữ để trang này
+     vẫn dùng được vào việc cũ là thử chỉnh thẳng và thử làm rõ chữ. */
+  const muc = [
+    ['##', 'TAB QUÉT TÀI LIỆU — gộp giấy tờ thành một file PDF'],
+    ['Bấm Chụp hoặc Tải ảnh', ['Chụp được nhiều trang một lượt rồi mới bấm dùng ảnh.']],
+    ['Chọn loại trang', ['Thẻ, CCCD cho ảnh thẻ. Tài liệu cho giấy tờ thường.']],
+    ['Sửa lại trang nào chưa ưng', ['Gạt ngang trên ảnh để qua trang khác. Có Cắt, Xoay, Dời trái phải.']],
+    ['Chọn bố cục tờ A4 rồi Xuất PDF', ['Mặc định 4 ảnh một tờ cho đỡ tốn giấy.']],
+    ['Muốn mở CIF từ ảnh đang quét', ['Bấm "Tạo CIF khách hàng từ ảnh này".']],
+    ['##', 'TAB KHÁCH HÀNG CIF — lập file Excel mở CIF'],
+    ['Lần đầu: đặt mã PIN và nhập mã chi nhánh', ['Mã chi nhánh chỉ nhập một lần để mở file mẫu.']],
+    ['Đưa ảnh thẻ vào, mặt có mã QR trước', ['Thêm ảnh tin nhắn 1414 để lấy số điện thoại khách.']],
+    ['Xem lại các ô rồi Lưu khách hàng', ['Ô nào app chưa đọc được thì tự điền vào.']],
+    ['Muốn giữ lại thông tin đọc từ mã QR', ['Bấm "Lưu thông tin thành ảnh".']],
+    ['Chọn N hay Y rồi Xuất Excel', ['Đăng ký SMS và Đăng ký Plus, mặc định là N.']]
+  ];
+  let stt = 0;
+  muc.forEach(m => {
+    if (m[0] === '##') { y += 50; x.font = '700 26px ' + F; x.fillText(m[1], L + 8, y); return; }
+    y += 50; stt++; x.font = '700 29px ' + F; x.fillText(stt + '.', L + 8, y);
+    x.fillText(m[0], L + 56, y);
+    x.font = '400 25px ' + F;
+    m[1].forEach(d => { y += 33; x.fillText(d, L + 56, y); });
   });
-  y += 20; x.fillRect(L, y, 960, 2);
-  y += 52; x.font = '700 30px ' + F; x.textAlign = 'left'; x.fillText('Tổng cộng:', cols.gia - 250, y); x.textAlign = 'right'; x.fillText('2.079.000 đ', R, y);
-  y += 50; x.textAlign = 'left'; x.font = 'italic 400 25px ' + F; x.fillText('Bằng chữ: Hai triệu không trăm bảy mươi chín nghìn đồng.', L, y);
-  y += 160; x.textAlign = 'center'; x.font = '600 26px ' + F; x.fillText('Người lập bảng', -250, y); x.fillText('Người duyệt', 250, y);
-  x.font = 'italic 400 22px ' + F; x.fillText('(Ký, ghi rõ họ tên)', -250, y + 30); x.fillText('(Ký, đóng dấu)', 250, y + 30);
+  y += 36; x.fillRect(L, y, 960, 2);
+  y += 42; x.font = 'italic 400 24px ' + F; x.fillText('Dữ liệu nằm trong máy, không gửi đi đâu. Quên mã PIN là mất, nên xuất Excel sau mỗi đợt.', L, y);
+  y += 38; x.fillText('Trang hướng dẫn này tự mất khi bạn thêm ảnh của mình vào.', L, y);
   x.strokeStyle = 'rgba(176,38,30,.6)'; x.fillStyle = 'rgba(176,38,30,.6)'; x.lineWidth = 6;
   x.beginPath(); x.arc(260, y + 130, 78, 0, Math.PI * 2); x.stroke();
   x.save(); x.translate(260, y + 130); x.rotate(-0.2); x.font = '700 26px ' + F; x.fillText('MẪU', 0, 9); x.restore();
