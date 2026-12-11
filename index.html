@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b08/12 19:32</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b11/12 18:13</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -540,7 +540,7 @@ body.camopen{overflow:hidden}
           <button class="btn" id="fromManual">Nhập tay</button>
         </div>
         <input type="file" id="cifFiles" accept="image/*" multiple hidden>
-        <p class="hint">Quét bằng camera: đưa cả thẻ vào khung, ứng dụng tự chụp khi đọc được mã QR (thẻ căn cước mới thì mã nằm ở mặt sau); lật thẻ rồi bấm chụp mặt còn lại. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414, ảnh chụp màn hình thông tin CCCD (Zalo, VNeID) hoặc một trang A4 ghép sẵn, theo thứ tự bất kỳ; ô nào thiếu sẽ lấy từ ảnh khác.</p>
+        <p class="hint"><b>Chụp hay tải ảnh đều nên bắt đầu bằng mặt thẻ có mã QR</b> — thẻ căn cước mới thì mã nằm ở mặt sau. Đọc được mã trước thì các ô điền nhanh và chắc hơn. Quét bằng camera: đưa cả thẻ vào khung, ứng dụng tự chụp khi đọc được mã QR; lật thẻ rồi bấm chụp mặt còn lại. Tải ảnh lên: chọn cùng lúc mặt trước, mặt sau, ảnh tin nhắn 1414, ảnh chụp màn hình thông tin CCCD (Zalo, VNeID) hoặc một trang A4 ghép sẵn; ô nào thiếu sẽ lấy từ ảnh khác.</p>
         <div class="cifbusy" id="cifBusy" aria-live="polite"></div>
         <p class="hint" id="ocrState"></p>
       </div>
@@ -13098,7 +13098,82 @@ function getOCR(lang) {
 }
 function warmOCR() { if (canWasm()) ['eng', 'vie'].forEach(l => getOCR(l).catch(() => {})); }
 /* chan 'max': lấy kênh sáng nhất thay cho độ sáng chung, nền hoa văn xanh/vàng của thẻ gần như trắng hẳn, chữ đen vẫn đậm. */
+/* Ảnh chụp cầm tay hay nghiêng 5–15°, mà tesseract chỉ chịu được chừng 3–5° là chữ bắt đầu sai.
+   Hàm này ước lượng độ nghiêng của dòng chữ: thử từng góc, góc nào làm các dòng chữ chồng khít
+   lên nhau nhất (hình chiếu ngang gồ ghề nhất) thì đó là góc nghiêng. Chỉ xét nét ngang của chữ
+   nên chạy nhanh, và nhớ lại kết quả vì một ảnh được đọc nhiều lượt. */
+function skewAngle(src) {
+  if (src.__skew !== undefined) return src.__skew;
+  let a = 0;
+  try {
+    const W = 480, k = Math.min(1, W / src.width);
+    const w = Math.max(60, Math.round(src.width * k)), h = Math.max(60, Math.round(src.height * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+    let mn = 255, mx = 0;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const v = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      g[p] = v; if (v < mn) mn = v; if (v > mx) mx = v;
+    }
+    if (mx - mn < 12) { try { src.__skew = 0; } catch (e) {} return 0; }
+    const ex = [], ey = [];                      // nét ngang của chữ: chỗ sáng đổi nhanh theo chiều dọc
+    for (let y = 1; y < h - 1; y++) for (let xx = 0; xx < w; xx++) {
+      const p = y * w + xx;
+      if (Math.abs(g[p + w] - g[p - w]) > 26) { ex.push(xx - w / 2); ey.push(y); }
+    }
+    if (ex.length < 400) { try { src.__skew = 0; } catch (e) {} return 0; }
+    const do1 = t => {                           // trượt từng dòng theo góc rồi đo độ gồ ghề
+      const pad = Math.ceil(Math.abs(t) * w / 2) + 2, L = h + 2 * pad, pr = new Float64Array(L);
+      for (let i = 0; i < ex.length; i++) {
+        const yy = (ey[i] + t * ex[i] + pad) | 0;
+        if (yy >= 0 && yy < L) pr[yy]++;
+      }
+      let s1 = 0, s2 = 0;
+      for (let i = 0; i < L; i++) { s1 += pr[i]; s2 += pr[i] * pr[i]; }
+      return s2 / L - (s1 / L) * (s1 / L);
+    };
+    const v0 = do1(0); let best = v0;
+    for (let deg = -15; deg <= 15; deg++) {
+      if (!deg) continue;
+      const v = do1(Math.tan(deg * Math.PI / 180));
+      if (v > best) { best = v; a = deg; }
+    }
+    /* phải hơn hẳn góc 0 mới tin, không thì ảnh thẳng cũng bị xoay oan cho mờ chữ */
+    if (!(Math.abs(a) >= 2 && best > v0 * 1.08)) a = 0;
+  } catch (err) { a = 0; }
+  try { src.__skew = a; } catch (e) {}
+  return a;
+}
+/* Xoay ảnh về ngay ngắn. Góc trống sau khi xoay tô bằng màu trung bình của chính ảnh,
+   để chỗ nhận nền sáng hay nền tối ở dưới không bị lệch. */
+function deskew(src) {
+  const a = skewAngle(src);
+  if (!a) return src;
+  if (src.__desk) return src.__desk;
+  const r = -a * Math.PI / 180, co = Math.abs(Math.cos(r)), si = Math.abs(Math.sin(r));
+  const w = src.width, h = src.height;
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * co + h * si); c.height = Math.round(w * si + h * co);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  let fill = '#fff';
+  try {
+    const t = document.createElement('canvas'); t.width = t.height = 1;
+    const tx = t.getContext('2d', { willReadFrequently: true });
+    tx.drawImage(src, 0, 0, 1, 1);
+    const p = tx.getImageData(0, 0, 1, 1).data;
+    fill = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')';
+  } catch (e) {}
+  x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height);
+  x.imageSmoothingQuality = 'high';
+  x.translate(c.width / 2, c.height / 2); x.rotate(r); x.drawImage(src, -w / 2, -h / 2);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  try { src.__desk = c; } catch (e) {}
+  return c;
+}
 function prepOCR(src, rot, max, up, chan) {
+  src = deskew(src);
   rot = rot || 0; max = max || 1800;
   const k = Math.min(typeof up === 'number' ? up : up ? 2.2 : 1, max / Math.max(src.width, src.height)), sw = Math.round(src.width * k), sh = Math.round(src.height * k);
   const c = document.createElement('canvas'), swap = rot === 90 || rot === 270;
