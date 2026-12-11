@@ -375,7 +375,7 @@ body.camopen{overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b11/12 18:13</span></h1>
+    <h1>Máy quét tài liệu <span class="ver" title="Bản dựng">b11/12 18:25</span></h1>
     <span class="mono" id="count">0 / 0</span>
   </header>
   <nav class="tabs" role="tablist" aria-label="Chức năng">
@@ -13225,9 +13225,20 @@ function parseSMS(text) {
   const T = unmark(text).toUpperCase();
   const out = { phones: [], name: '', dob: '', id: '', isSMS: /THUE\s*BA[O0]|TTTB|XAC\s*THUC/.test(T) };
   const fix = s => s.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2').replace(/[^0-9]/g, '');
-  for (const m of T.matchAll(/THUE\s*BA[O0][\s:;.,]*([0-9OQDILSBZ|!\s.\-]{9,18})/g)) {
+  /* Số di động Việt Nam luôn 10 số và mở đầu bằng 0. Máy đọc chữ hay đọc nhầm số 0 đứng đầu
+     thành 9, 8 hay 6. Dãy số này nằm ngay sau chữ "thuê bao" nên chắc chắn là số điện thoại,
+     chữa lại số đầu thành 0 được. Chữ "số" đứng trước cũng phải bỏ qua, không thì S thành 5,
+     O thành 0, dãy số lệch hết — chỗ này sai cả khi máy đọc chữ đọc đúng hoàn toàn. */
+  const mobFix = d => {
+    if (/^0[35789]\d{8}$/.test(d)) return d;
+    const t = d.slice(-10); if (/^\d[35789]\d{8}$/.test(t)) return '0' + t.slice(1);
+    const u = d.slice(-9); if (/^[35789]\d{8}$/.test(u)) return '0' + u;
+    return '';
+  };
+  for (const m of T.matchAll(/THUE\s*BA[O0][\s:;.,]*(?:S[O0][\s:;.,]*)?([0-9OQDILSBZ|!\s.\-]{9,18})/g)) {
     let d = fix(m[1]); if (d.startsWith('84') && d.length >= 11) d = '0' + d.slice(2);
-    d = d.slice(0, 10); if (/^0[35789]\d{8}$/.test(d) && !out.phones.includes(d)) out.phones.push(d);
+    const p = mobFix(d.slice(0, 10));
+    if (p && !out.phones.includes(p)) out.phones.push(p);
   }
   if (!out.phones.length) for (const m of T.matchAll(/(^|\D)(0[35789]\d{8})(?!\d)/g)) if (!out.phones.includes(m[2])) out.phones.push(m[2]);
   let m = T.match(/HO\s*TEN[\s:;.]*([A-Z][A-Z ]+?)\s*[,.;]?\s*NGAY\s*SINH/); if (m) out.name = m[1].replace(/\s+/g, ' ').trim();
@@ -14542,7 +14553,9 @@ function parseInfo(text) {
 }
 function classify(ev, it, text, rot) {
   const s = parseSMS(text);
-  if (s.isSMS && (s.phones.length || s.id)) { if (!ev.sms) ev.sms = s; return 'sms'; }
+  /* Đọc ra rõ là tin nhắn 1414 thì nhận, kể cả khi dãy số điện thoại bị đọc hỏng:
+     trước đây cả tấm ảnh bị bỏ đi, mất luôn họ tên, ngày sinh, ngày cấp mà nó đã đọc đúng. */
+  if (s.isSMS && (s.phones.length || s.id || s.name || s.dob || s.issue)) { if (!ev.sms) ev.sms = s; return 'sms'; }
   if (isInfoShot(text)) { const z = parseInfo(text); if (z.id || z.oldId || z.dob) { if (!ev.infoItem) { ev.infoItem = it; ev.infoEng = z; } it.rot = rot; return 'info'; } }
   const z = parseMRZ(text), t = parseCardText(text);
   const newBack = LAB.addr.test(unmark(text).toLowerCase()) && !ev.newBack;   // mặt sau thẻ căn cước mới có "Nơi cư trú"
